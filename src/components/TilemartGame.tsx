@@ -197,7 +197,7 @@ export default function TilemartGame({ today }: { today: string }) {
         : isWord
           ? `${score} pts`
           : "Not a word";
-  // "9 letter points × 2 (6+ letters) + 10 unspent = 28", for the word being spelled.
+  // "9 letter points × 2 for 7+ letters + 10 unspent = 28", for the word being spelled.
   const math = (w: string) => {
     const b = wordBreakdown(w);
     const pts = b.doubled ? `${b.letters} letter points × 2 for ${LONG_WORD}+ letters` : `${b.letters} letter points`;
@@ -319,7 +319,7 @@ export default function TilemartGame({ today }: { today: string }) {
             </div>
             {phase === "spell" && (
               <p className={styles.math}>
-                {isWord ? math(word) : `Words of ${LONG_WORD}+ letters score double. Unspent points are added to your score.`}
+                {isWord ? math(word) : `Words of ${LONG_WORD}+ letters score double, like a Scrabble bingo. Unspent points are added to your score.`}
               </p>
             )}
             {phase === "spell" && (
@@ -409,7 +409,7 @@ export default function TilemartGame({ today }: { today: string }) {
           <b>How to play.</b> You have {BUDGET} points to spend, and each letter costs its Scrabble value. Buy your
           letters first; your purchase locks before you spell. Then spell <b>one word</b> of {MIN_WORD_LENGTH}+ letters,
           using your letters as often as you like. Your score is the word&apos;s Scrabble points, <b>doubled for words of{" "}
-          {LONG_WORD}+ letters</b>, plus <b>every point you didn&apos;t spend</b>. At the end you&apos;ll see the best
+          {LONG_WORD}+ letters</b> (like a Scrabble bingo), plus <b>every point you didn&apos;t spend</b>. At the end you&apos;ll see the best
           your letters could do, and the best possible buy.
           A new stall opens at midnight Eastern.
         </p>

@@ -1,7 +1,7 @@
 // Tilemart: a daily word game (playtest). Each day everyone gets the same
 // stall of letter tiles. Each tile costs its Scrabble value. Spend up to the
 // budget, then spell one word with the letters you bought, using each as often
-// as you like. The word scores its Scrabble value, doubled at 6+ letters, and
+// as you like. The word scores its Scrabble value, doubled at 7+ letters (like a Scrabble bingo), and
 // every unspent point is added to the score.
 //
 // Everything runs in the browser: the stall comes from the date, and the word
@@ -19,8 +19,8 @@ export const BUDGET = 15;
 export const STALL_SIZE = 10;
 export const STALL_VOWELS = 3;
 export const MIN_WORD_LENGTH = 3;
-/** Words this long or longer score double. */
-export const LONG_WORD = 6;
+/** Words this long or longer score double, like a Scrabble bingo (all 7 tiles). */
+export const LONG_WORD = 7;
 /** Round #1. */
 export const TILEMART_LAUNCH_DATE = "2026-11-30";
 
@@ -102,7 +102,7 @@ export function canSpell(word: string, letters: ReadonlySet<string>): boolean {
 
 export interface BestPlay {
   word: string;
-  /** The word's score (letter points, doubled at 6+ letters). */
+  /** The word's score (letter points, doubled at 7+ letters). */
   wordScore: number;
   /** The letters bought, sorted. */
   letters: string[];
