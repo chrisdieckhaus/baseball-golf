@@ -72,6 +72,7 @@ export default function TilemartGame({ today }: { today: string }) {
   const [wordsError, setWordsError] = useState(false);
   const [msg, setMsg] = useState("");
   const [confirmBuy, setConfirmBuy] = useState(false);
+  const [order, setOrder] = useState<string[] | null>(null);
 
   useEffect(() => {
     loadWords().then(setWords, () => setWordsError(true));
@@ -84,6 +85,7 @@ export default function TilemartGame({ today }: { today: string }) {
     setLoaded(true);
     setMsg("");
     setConfirmBuy(false);
+    setOrder(null);
   }, [practice, today]);
 
   const update = useCallback(
@@ -204,13 +206,26 @@ export default function TilemartGame({ today }: { today: string }) {
     return `${pts} + ${left} unspent = ${finalScore(w, spent)}`;
   };
 
-  const rack = phase === "shop" ? stall : basket;
-  const label =
-    phase === "shop"
-      ? "Today's stall. Each tile costs its point value, and points you don't spend are added to your score. Tap tiles to fill your basket."
-      : phase === "spell"
-        ? "Your letters. Use each as often as you like. Tap one to add it; tap a letter in your word to take it back. Typing works too."
-        : "Your letters.";
+  const letters = phase === "shop" ? stall : basket;
+  // Shuffling only changes the order the tiles are shown in.
+  const rack = order ? [...letters].sort((a, b) => order.indexOf(a) - order.indexOf(b)) : letters;
+
+  function shuffle() {
+    const next = [...rack];
+    if (next.length < 2) return;
+    do {
+      for (let i = next.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [next[i], next[j]] = [next[j], next[i]];
+      }
+    } while (next.join("") === rack.join(""));
+    setOrder(next);
+  }
+  const shuffleButton = (
+    <button type="button" className={`${styles.btn} ${styles.ghost}`} onClick={shuffle} disabled={rack.length < 2}>
+      Shuffle
+    </button>
+  );
 
   return (
     <div className={styles.root}>
@@ -244,7 +259,6 @@ export default function TilemartGame({ today }: { today: string }) {
         </div>
 
         <section className={styles.counter} aria-label={phase === "shop" ? "Stall" : "Your letters"}>
-          <p className={styles.label}>{label}</p>
           {loaded && (
             <div className={styles.tiles}>
               {rack.map((l) => {
@@ -286,10 +300,12 @@ export default function TilemartGame({ today }: { today: string }) {
                 }}
                 disabled={!basket.length}
               >
-                Clear basket
+                Clear
               </button>
+              {shuffleButton}
             </div>
           )}
+          {phase === "spell" && <div className={styles.row}>{shuffleButton}</div>}
           {phase === "shop" && <p className={styles.msg}>{msg}</p>}
         </section>
 
