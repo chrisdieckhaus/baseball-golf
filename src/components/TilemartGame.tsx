@@ -4,7 +4,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import ShareButton from "@/components/ShareButton";
 import {
   BUDGET,
-  bestWord,
+  bestPlay,
+  finalScore,
   lettersCost,
   LONG_WORD,
   makeStall,
@@ -12,8 +13,9 @@ import {
   TILE_POINTS,
   tilemartNumber,
   tilemartShareText,
+  wordBreakdown,
   wordScore,
-  type BestWord,
+  type BestPlay,
 } from "@/lib/tilemart";
 import styles from "@/app/tilemart/tilemart.module.css";
 
@@ -104,11 +106,12 @@ export default function TilemartGame({ today }: { today: string }) {
   const owned = useMemo(() => new Set(basket), [basket]);
   const isWord = !!words && word.length >= MIN_WORD_LENGTH && words.valid.has(word);
   const score = isWord ? wordScore(word) : 0;
+  const total = isWord ? finalScore(word, spent) : 0;
 
-  const best = useMemo<{ mine: BestWord | null; all: BestWord | null } | null>(() => {
+  const best = useMemo<{ mine: BestPlay | null; all: BestPlay | null } | null>(() => {
     if (phase !== "done" || !words) return null;
-    return { mine: bestWord(basket, words.common), all: bestWord(stall, words.common) };
-  }, [phase, words, basket, stall]);
+    return { mine: bestPlay(basket, words.common, spent), all: bestPlay(stall, words.common) };
+  }, [phase, words, basket, stall, spent]);
 
   function toggle(letter: string) {
     if (phase !== "shop") return;
@@ -192,13 +195,19 @@ export default function TilemartGame({ today }: { today: string }) {
       : !words
         ? ""
         : isWord
-          ? `${score} pts${word.length >= LONG_WORD ? " (doubled)" : ""}`
+          ? `${score} pts`
           : "Not a word";
+  // "9 letter points × 2 (6+ letters) + 10 unspent = 28", for the word being spelled.
+  const math = (w: string) => {
+    const b = wordBreakdown(w);
+    const pts = b.doubled ? `${b.letters} letter points × 2 for ${LONG_WORD}+ letters` : `${b.letters} letter points`;
+    return `${pts} + ${left} unspent = ${finalScore(w, spent)}`;
+  };
 
   const rack = phase === "shop" ? stall : basket;
   const label =
     phase === "shop"
-      ? "Today's stall. Each tile costs its point value. Tap tiles to fill your basket."
+      ? "Today's stall. Each tile costs its point value, and points you don't spend are added to your score. Tap tiles to fill your basket."
       : phase === "spell"
         ? "Your letters. Use each as often as you like. Tap one to add it; tap a letter in your word to take it back. Typing works too."
         : "Your letters.";
@@ -226,7 +235,7 @@ export default function TilemartGame({ today }: { today: string }) {
           <div className={styles.coins}>
             <span className={styles.coin} aria-hidden="true" />
             <span>{left}</span>
-            <small>{phase === "shop" ? "points to spend" : "unspent"}</small>
+            <small>{phase === "shop" ? "points to spend" : "unspent, added to your score"}</small>
           </div>
           <div className={styles.steps}>
             <span className={phase === "shop" ? styles.on : ""}>1 Shop</span>
@@ -309,6 +318,11 @@ export default function TilemartGame({ today }: { today: string }) {
               {status && <span className={`${styles.status} ${isWord ? styles.ok : styles.bad}`}>{status}</span>}
             </div>
             {phase === "spell" && (
+              <p className={styles.math}>
+                {isWord ? math(word) : `Words of ${LONG_WORD}+ letters score double. Unspent points are added to your score.`}
+              </p>
+            )}
+            {phase === "spell" && (
               <>
                 <div className={styles.row}>
                   <button type="button" className={styles.btn} onClick={submit} disabled={!isWord}>
@@ -341,18 +355,21 @@ export default function TilemartGame({ today }: { today: string }) {
             ) : (
               <>
                 <h2>
-                  {best.all && score >= best.all.score
-                    ? `${score} points. That's the best possible!`
-                    : `${score} point${score === 1 ? "" : "s"} out of a possible ${best.all?.score ?? 0}`}
+                  {best.all && total >= best.all.total
+                    ? `${total} points. That's the best possible!`
+                    : `${total} point${total === 1 ? "" : "s"} out of a possible ${best.all?.total ?? 0}`}
                 </h2>
+                <p>{isWord ? `${up(word)}: ${math(word)}.` : "No word, so no points."}</p>
                 <p>
                   <b>With your letters ({up(basket.join(""))}):</b>{" "}
-                  {best.mine ? `the best was ${up(best.mine.word)} (${best.mine.score}).` : "no common word fits."}
+                  {best.mine
+                    ? `the best was ${up(best.mine.word)} (${best.mine.wordScore} + ${BUDGET - best.mine.cost} unspent = ${best.mine.total}).`
+                    : "no common word fits."}
                 </p>
                 {best.all && (
                   <p>
-                    <b>Best possible:</b> buy {up(best.all.letters.join(""))} ({best.all.cost}) and spell{" "}
-                    {up(best.all.word)} ({best.all.score}).
+                    <b>Best possible:</b> buy {up(best.all.letters.join(""))} for {best.all.cost} and spell{" "}
+                    {up(best.all.word)} ({best.all.wordScore} + {BUDGET - best.all.cost} unspent = {best.all.total}).
                   </p>
                 )}
                 <ShareButton
@@ -361,10 +378,9 @@ export default function TilemartGame({ today }: { today: string }) {
                   getText={() =>
                     tilemartShareText({
                       date: practice ? null : today,
-                      word,
-                      score,
-                      best: best.all?.score ?? 0,
+                      word: isWord ? word : "",
                       spent,
+                      best: best.all?.total ?? 0,
                       url: `${window.location.origin}/tilemart`,
                     })
                   }
@@ -392,8 +408,9 @@ export default function TilemartGame({ today }: { today: string }) {
         <p className={styles.how}>
           <b>How to play.</b> You have {BUDGET} points to spend, and each letter costs its Scrabble value. Buy your
           letters first; your purchase locks before you spell. Then spell <b>one word</b> of {MIN_WORD_LENGTH}+ letters,
-          using your letters as often as you like. It scores its Scrabble points, and words of {LONG_WORD}+ letters
-          score double. At the end you&apos;ll see the best word your letters could make, and the best possible buy.
+          using your letters as often as you like. Your score is the word&apos;s Scrabble points, <b>doubled for words of{" "}
+          {LONG_WORD}+ letters</b>, plus <b>every point you didn&apos;t spend</b>. At the end you&apos;ll see the best
+          your letters could do, and the best possible buy.
           A new stall opens at midnight Eastern.
         </p>
         <p className={styles.credit}>

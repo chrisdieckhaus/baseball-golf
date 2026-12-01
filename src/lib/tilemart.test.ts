@@ -3,8 +3,9 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   BUDGET,
-  bestWord,
+  bestPlay,
   canSpell,
+  finalScore,
   lettersCost,
   makeStall,
   STALL_SIZE,
@@ -43,10 +44,11 @@ describe("Tilemart stalls", () => {
 
   it("always have a common word you can afford", () => {
     for (let i = 0; i < 60; i++) {
-      const best = bestWord(makeStall(dateAt(i)), common);
+      const best = bestPlay(makeStall(dateAt(i)), common);
       expect(best).not.toBeNull();
       expect(best!.cost).toBeLessThanOrEqual(BUDGET);
-      expect(best!.score).toBeGreaterThanOrEqual(15);
+      expect(best!.total).toBe(best!.wordScore + BUDGET - best!.cost);
+      expect(best!.total).toBeGreaterThanOrEqual(20);
     }
   });
 });
@@ -71,11 +73,20 @@ describe("Tilemart scoring", () => {
     expect(canSpell("dreads", have)).toBe(false);
   });
 
-  it("finds the best affordable word", () => {
-    const words = ["cat", "breeze", "zebra", "bee"];
-    expect(bestWord("abcertz", words)?.word).toBe("breeze"); // b e r z = 15
-    expect(bestWord("abcertz", words, 14)?.word).toBe("cat"); // zebra costs 16, breeze 15
-    expect(bestWord("xyz", words)).toBeNull();
+  it("adds unspent points to the word's score", () => {
+    expect(finalScore("breeze", 15)).toBe(34);
+    expect(finalScore("cat", 5)).toBe(5 + 10);
+  });
+
+  it("finds the best play, counting what's left unspent", () => {
+    const words = ["cat", "breeze", "zebra", "bee", "bat"];
+    // BREEZE: 34, spends all 15. ZEBRA: 16 letters, costs 16 (too much). CAT: 5 + 10 left = 15.
+    expect(bestPlay("abcertz", words)).toMatchObject({ word: "breeze", total: 34, cost: 15 });
+    // Without the Z: BEE (5 + 11 = 16) beats CAT (5 + 10) and BAT (5 + 10).
+    expect(bestPlay("abcet", words)).toMatchObject({ word: "bee", total: 16, letters: ["b", "e"] });
+    // Letters already bought for 8: only the word matters (CAT, BEE and BAT tie at 5; the first wins).
+    expect(bestPlay("abcet", words, 8)).toMatchObject({ word: "cat", total: 5 + 7, cost: 8 });
+    expect(bestPlay("xyz", words)).toBeNull();
   });
 });
 
@@ -86,8 +97,11 @@ describe("Tilemart share text", () => {
   });
 
   it("shows length and score, never the word", () => {
-    const text = tilemartShareText({ date: "2026-11-30", word: "breeze", score: 34, best: 34, spent: 15, url: "https://dailydugout.com/tilemart" });
-    expect(text).toBe("Tilemart #1 · Nov 30, 2026\n🟧🟧🟧🟧🟧🟧 34\n34 · best possible! 🏆 · spent 15/15\nhttps://dailydugout.com/tilemart");
-    expect(text).not.toMatch(/breeze/i);
+    const text = tilemartShareText({ date: "2026-11-30", word: "intuition", spent: 5, best: 37, url: "https://dailydugout.com/tilemart" });
+    expect(text).toBe("Tilemart #1 · Nov 30, 2026\n🟧🟧🟧🟧🟧🟧🟧🟧🟧 18 + 🪙 10\n28 of a possible 37\nhttps://dailydugout.com/tilemart");
+    expect(text).not.toMatch(/intuition/i);
+    expect(tilemartShareText({ date: null, word: "breeze", spent: 15, best: 34, url: "u" })).toBe(
+      "Tilemart · practice\n🟧🟧🟧🟧🟧🟧 34 + 🪙 0\n34 · best possible! 🏆\nu",
+    );
   });
 });

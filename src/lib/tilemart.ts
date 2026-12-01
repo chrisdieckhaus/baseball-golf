@@ -1,7 +1,8 @@
 // Tilemart: a daily word game (playtest). Each day everyone gets the same
 // stall of letter tiles. Each tile costs its Scrabble value. Spend up to the
 // budget, then spell one word with the letters you bought, using each as often
-// as you like. The word scores its Scrabble value, doubled at 6+ letters.
+// as you like. The word scores its Scrabble value, doubled at 6+ letters, and
+// every unspent point is added to the score.
 //
 // Everything runs in the browser: the stall comes from the date, and the word
 // lists are static files in public/tilemart/ (scripts/build_tilemart_words.mjs).
@@ -74,11 +75,22 @@ export function lettersCost(letters: Iterable<string>): number {
   return total;
 }
 
+/** A word's letter points, and whether it's long enough to double. */
+export function wordBreakdown(word: string): { letters: number; doubled: boolean } {
+  let letters = 0;
+  for (const c of word) letters += TILE_POINTS[c] ?? 0;
+  return { letters, doubled: word.length >= LONG_WORD };
+}
+
 /** A word's score: its Scrabble value, doubled at LONG_WORD letters or more. */
 export function wordScore(word: string): number {
-  let total = 0;
-  for (const c of word) total += TILE_POINTS[c] ?? 0;
-  return word.length >= LONG_WORD ? total * 2 : total;
+  const { letters, doubled } = wordBreakdown(word);
+  return doubled ? letters * 2 : letters;
+}
+
+/** A round's final score: the word's score plus every point left unspent. (No word scores 0.) */
+export function finalScore(word: string, spent: number): number {
+  return wordScore(word) + Math.max(0, BUDGET - spent);
 }
 
 /** Whether a word can be spelled from these letters, each usable any number of times. */
@@ -88,30 +100,38 @@ export function canSpell(word: string, letters: ReadonlySet<string>): boolean {
   return true;
 }
 
-export interface BestWord {
+export interface BestPlay {
   word: string;
-  score: number;
-  /** The letters it needs, sorted (what to buy). */
+  /** The word's score (letter points, doubled at 6+ letters). */
+  wordScore: number;
+  /** The letters bought, sorted. */
   letters: string[];
+  /** What they cost. */
   cost: number;
+  /** Word score plus unspent points. */
+  total: number;
 }
 
 /**
- * The highest-scoring word in `words` that can be spelled from `letters`
- * without its letters costing more than `budget`. Ties go to the word found
- * first. Null if nothing can be spelled.
+ * The best play in `words` from `letters`: highest word score plus unspent
+ * points. With `spent`, the letters are already bought and cost that much, so
+ * only the word matters. Without it, you buy just the letters the word needs,
+ * up to the budget. Ties go to the word found first. Null if nothing can be
+ * spelled.
  */
-export function bestWord(letters: Iterable<string>, words: Iterable<string>, budget = BUDGET): BestWord | null {
-  const have = new Set(letters);
-  let best: BestWord | null = null;
+export function bestPlay(letters: Iterable<string>, words: Iterable<string>, spent?: number): BestPlay | null {
+  const have = [...new Set(letters)].sort();
+  const haveSet = new Set(have);
+  let best: BestPlay | null = null;
   for (const w of words) {
-    if (!canSpell(w, have)) continue;
-    const score = wordScore(w);
-    if (best && score <= best.score) continue;
-    const needed = [...new Set(w)].sort();
-    const cost = lettersCost(needed);
-    if (cost > budget) continue;
-    best = { word: w, score, letters: needed, cost };
+    if (!canSpell(w, haveSet)) continue;
+    const needed = spent === undefined ? [...new Set(w)].sort() : have;
+    const cost = spent ?? lettersCost(needed);
+    if (cost > BUDGET) continue;
+    const ws = wordScore(w);
+    const total = ws + BUDGET - cost;
+    if (best && total <= best.total) continue;
+    best = { word: w, wordScore: ws, letters: needed, cost, total };
   }
   return best;
 }
@@ -127,19 +147,18 @@ export function tilemartNumber(date: string): number {
  * and score, never its letters.
  *
  *   Tilemart #1 · Nov 30, 2026
- *   🟧🟧🟧🟧🟧🟧🟧 28
- *   28 of a possible 34 · spent 13/15
+ *   🟧🟧🟧🟧🟧🟧🟧🟧🟧 18 + 🪙 10
+ *   28 of a possible 39
  *   https://dailydugout.com/tilemart
  */
 export function tilemartShareText(input: {
   date: string | null; // null for a practice stall
-  word: string;
-  score: number;
-  best: number;
+  word: string; // "" if they gave up
   spent: number;
+  best: number; // the best possible total
   url: string;
 }): string {
-  const { date, word, score, best, spent, url } = input;
+  const { date, word, spent, best, url } = input;
   const title = date
     ? `Tilemart #${tilemartNumber(date)} · ${new Date(`${date}T12:00:00Z`).toLocaleDateString("en-US", {
         month: "short",
@@ -148,7 +167,8 @@ export function tilemartShareText(input: {
         timeZone: "UTC",
       })}`
     : "Tilemart · practice";
-  const squares = word ? `${(score > 0 ? "🟧" : "⬜").repeat(word.length)} ${score}` : "⬜ no word";
-  const verdict = score >= best ? `${score} · best possible! 🏆` : `${score} of a possible ${best}`;
-  return [title, squares, `${verdict} · spent ${spent}/${BUDGET}`, url].join("\n");
+  const total = word ? finalScore(word, spent) : 0;
+  const line = word ? `${"🟧".repeat(word.length)} ${wordScore(word)} + 🪙 ${BUDGET - spent}` : "⬜ no word";
+  const verdict = total >= best ? `${total} · best possible! 🏆` : `${total} of a possible ${best}`;
+  return [title, line, verdict, url].join("\n");
 }

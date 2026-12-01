@@ -309,6 +309,12 @@
   color: var(--tm-bad);
 }
 
+.math {
+  margin: 8px 0 0;
+  font-size: 0.92rem;
+  color: var(--tm-mute);
+}
+
 .result {
   margin-top: 18px;
   padding: 16px;

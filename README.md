@@ -95,12 +95,13 @@ A daily word game, parked here while it's playtested. It isn't a sports game, so
 
 - **The stall:** each day everyone gets the same 10 different letters (3 vowels, at least two worth 4+ points), seeded from the date. A new stall opens at midnight Eastern. Days are numbered from Nov 30, 2026.
 - **Shop:** each tile costs its Scrabble value, and you have 15 points. Buying locks your letters.
-- **Spell:** one word of 3+ letters from the letters you bought, each usable any number of times. It scores its Scrabble value, doubled at 6+ letters.
-- **After:** the best word your letters could make, and the best possible buy and word. Both use only the common word list, so a rarer valid word can beat them.
-- **Tuning:** a year of simulated stalls picked 10 tiles and 15 points: you can afford about two-thirds of the stall, and the best play buys an 8–10 point letter about half the days one is offered.
+- **Spell:** one word of 3+ letters from the letters you bought, each usable any number of times.
+- **Score:** the word's Scrabble value, doubled at 6+ letters, plus every point left unspent. No word scores 0. The page spells out the math as you type ("9 letter points × 2 for 6+ letters + 10 unspent = 28").
+- **After:** the best your letters could score, and the best possible buy and word (counting unspent points). Both use only the common word list, so a rarer valid word can beat them.
+- **Tuning:** a year of simulated stalls picked 10 tiles and 15 points: you can afford about two-thirds of the stall. With unspent points counting, the best play buys an 8–10 point letter on about 28% of the days one is offered (53% before unspent points counted), and the best total is typically 39.
 - **Everything runs in the browser** (no database). Progress is saved in `localStorage` per day. "Practice stall" plays a random stall that isn't saved.
 - **Word lists:** `public/tilemart/common.txt` (SCOWL sizes 10–35) and `words.txt` (sizes 40–60, also accepted), from [SCOWL](http://wordlist.aspell.net/) via the `wordlist-english` npm package. Rebuild with `scripts/build_tilemart_words.mjs`; SCOWL's copyright notice ships beside them.
-- **Code:** `src/lib/tilemart.ts` (stall, scoring, best word, share text), `src/components/TilemartGame.tsx`, `src/app/tilemart/`.
+- **Code:** `src/lib/tilemart.ts` (stall, scoring, best play, share text), `src/components/TilemartGame.tsx`, `src/app/tilemart/`.
 
 ## NBA versions (prototype, off by default)
 Every game has an NBA version under `/nba`: Basketball Golf (`/nba/golf`, with Player mode at `/nba/golf/player`) and Hit the Number (`/nba/number`), each with its archive.
