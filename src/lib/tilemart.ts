@@ -144,10 +144,9 @@ export function tilemartNumber(date: string): number {
 
 /**
  * The text a player pastes into a group chat: your score against the best
- * possible, with a 10-square bar showing how close you got. Spoiler-free.
+ * possible. Spoiler-free.
  *
  *   Tilemart #1 · Nov 30, 2026
- *   🟩🟩🟩🟩⬜⬜⬜⬜⬜⬜
  *   15 of a possible 36
  *   https://dailydugout.com/tilemart
  */
@@ -166,10 +165,6 @@ export function tilemartShareText(input: {
         timeZone: "UTC",
       })}`
     : "Tilemart · practice";
-  const top = score >= best;
-  // A full bar only for the best possible; any score above 0 shows at least one square.
-  const filled = top ? 10 : Math.min(9, Math.max(score > 0 ? 1 : 0, Math.round((10 * score) / Math.max(best, 1))));
-  const bar = "🟩".repeat(filled) + "⬜".repeat(10 - filled);
-  const line = top ? `${score} · the best possible! 🏆` : `${score} of a possible ${best}`;
-  return [title, bar, line, url].join("\n");
+  const line = score >= best ? `${score} · the best possible! 🏆` : `${score} of a possible ${best}`;
+  return [title, line, url].join("\n");
 }

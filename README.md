@@ -97,7 +97,7 @@ A daily word game, parked here while it's playtested. It isn't a sports game, so
 - **Shop:** each tile costs its Scrabble value, and you have 15 points. Buying locks your letters.
 - **Spell:** one word of 3+ letters from the letters you bought, each usable any number of times.
 - **Score:** the word's Scrabble value, doubled at 7+ letters (like a Scrabble bingo), plus every point left unspent. No word scores 0. The page spells out the math as you type ("9 letter points × 2 for 7+ letters + 10 unspent = 28").
-- **Share text:** your score against the best possible, with a 10-square bar (full only for the best possible), e.g. `Tilemart #1 · Nov 30, 2026` / `🟩🟩🟩🟩⬜⬜⬜⬜⬜⬜` / `15 of a possible 36`.
+- **Share text:** your score against the best possible, e.g. `Tilemart #1 · Nov 30, 2026` / `15 of a possible 36` (`37 · the best possible! 🏆` for a perfect score).
 - **After:** the best your letters could score, and the best possible buy and word (counting unspent points). Both use only the common word list, so a rarer valid word can beat them.
 - **Tuning:** a year of simulated stalls picked 10 tiles and 15 points: you can afford about two-thirds of the stall. With unspent points counting, the best play buys an 8–10 point letter on about 23% of the days one is offered (53% before unspent points counted and doubling moved from 6 to 7 letters), and the best total is typically 38.
 - **Everything runs in the browser** (no database). Progress is saved in `localStorage` per day. "Practice stall" plays a random stall that isn't saved.
