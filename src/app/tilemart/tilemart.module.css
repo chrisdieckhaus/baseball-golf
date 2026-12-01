@@ -1,0 +1,360 @@
+/*
+ * Tilemart has its own look, separate from Daily Dugout's ballpark theme:
+ * a corner shop under a striped awning, selling wooden letter tiles.
+ * Tomato-red awning, ivory tiles, near-black ink. Dark mode is the shop at night.
+ */
+
+.root {
+  --tm-bg: #fbf7f1;
+  --tm-ink: #1f1612;
+  --tm-mute: #6d5c53;
+  --tm-red: #d4402b;
+  --tm-red-dark: #a92e1e;
+  --tm-stripe: #fff4ea;
+  --tm-counter: #f1e6d8;
+  --tm-line: #e0d1c1;
+  --tm-tile: #f4e7cc;
+  --tm-tile-hi: #fcf3df;
+  --tm-tile-lo: #e5d1a9;
+  --tm-tile-edge: #cdb486;
+  --tm-tile-ink: #2a1d12;
+  --tm-gold: #f2b52a;
+  --tm-ok: #1d7a4b;
+  --tm-bad: #b3261e;
+  --tm-font: "Avenir Next", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  --tm-tile-font: "Arial Black", "Avenir Next", "Helvetica Neue", Arial, sans-serif;
+
+  min-height: 100vh;
+  background: var(--tm-bg);
+  color: var(--tm-ink);
+  font-family: var(--tm-font);
+}
+
+@media (prefers-color-scheme: dark) {
+  .root {
+    --tm-bg: #17110f;
+    --tm-ink: #f5ece6;
+    --tm-mute: #b9a89f;
+    --tm-counter: #261b17;
+    --tm-line: #3e2e28;
+    --tm-ok: #5fd39b;
+    --tm-bad: #ff8a80;
+  }
+}
+
+/* The shared site background and nav sit behind this page; cover them. */
+:global(html):has(.root),
+:global(body):has(.root) {
+  background: #fbf7f1;
+}
+
+@media (prefers-color-scheme: dark) {
+  :global(html):has(.root),
+  :global(body):has(.root) {
+    background: #17110f;
+  }
+}
+
+.awning {
+  height: 26px;
+  background: repeating-linear-gradient(90deg, var(--tm-red) 0 44px, var(--tm-stripe) 44px 88px);
+}
+
+.scallop {
+  height: 16px;
+  background:
+    radial-gradient(circle at 22px 0, var(--tm-red) 21px, transparent 22px) 0 0 / 88px 16px repeat-x,
+    radial-gradient(circle at 66px 0, var(--tm-stripe) 21px, transparent 22px) 0 0 / 88px 16px repeat-x;
+}
+
+.main {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 18px 16px 56px;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--tm-tile-font);
+  font-size: clamp(2.1rem, 8vw, 2.8rem);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+
+.meta {
+  color: var(--tm-mute);
+  font-size: 0.95rem;
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin: 14px 0 12px;
+}
+
+.coins {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 800;
+  font-size: 1.4rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.coins small {
+  font-weight: 500;
+  font-size: 0.95rem;
+  color: var(--tm-mute);
+}
+
+.coin {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffe58a, #e0a91c 60%, #b07f0c);
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.2);
+}
+
+.steps {
+  display: flex;
+  gap: 6px;
+  margin-inline-start: auto;
+  font-size: 0.85rem;
+}
+
+.steps span {
+  padding: 4px 10px;
+  border-radius: 99px;
+  border: 1.5px solid var(--tm-line);
+  color: var(--tm-mute);
+}
+
+.steps .on {
+  background: var(--tm-ink);
+  border-color: var(--tm-ink);
+  color: var(--tm-bg);
+}
+
+.counter {
+  background: var(--tm-counter);
+  border: 1.5px solid var(--tm-line);
+  border-radius: 16px;
+  padding: 14px;
+}
+
+.label {
+  margin: 0 0 12px;
+  font-size: 0.95rem;
+  color: var(--tm-mute);
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.tile {
+  position: relative;
+  aspect-ratio: 1 / 1.1;
+  border: 0;
+  padding: 0;
+  border-radius: 9px;
+  background: linear-gradient(160deg, var(--tm-tile-hi), var(--tm-tile) 55%, var(--tm-tile-lo));
+  color: var(--tm-tile-ink);
+  box-shadow: 0 3px 0 var(--tm-tile-edge), 0 5px 8px rgba(0, 0, 0, 0.18);
+  font: 900 clamp(1.6rem, 7vw, 2.2rem) / 1 var(--tm-tile-font);
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+.tile:disabled {
+  cursor: default;
+}
+
+.points {
+  position: absolute;
+  right: 6px;
+  bottom: 5px;
+  font: 700 0.75rem / 1 var(--tm-font);
+}
+
+.inBasket {
+  transform: translateY(-6px);
+  outline: 3px solid var(--tm-gold);
+  outline-offset: 2px;
+}
+
+.cant {
+  opacity: 0.4;
+}
+
+.tile:focus-visible,
+.btn:focus-visible,
+.mini:focus-visible {
+  outline: 3px solid var(--tm-gold);
+  outline-offset: 3px;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.btn {
+  min-height: 46px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--tm-red);
+  color: #fff;
+  font: 700 1rem var(--tm-font);
+  cursor: pointer;
+}
+
+.btn:hover:not(:disabled) {
+  background: var(--tm-red-dark);
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.ghost {
+  background: transparent;
+  color: var(--tm-ink);
+  border: 1.5px solid var(--tm-line);
+}
+
+.ghost:hover:not(:disabled) {
+  background: var(--tm-counter);
+}
+
+.msg {
+  min-height: 1.5em;
+  margin: 10px 0 0;
+  font-size: 0.95rem;
+}
+
+.wordBox {
+  margin-top: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  min-height: 72px;
+  padding: 10px 12px;
+  border: 2px solid var(--tm-red);
+  border-radius: 12px;
+}
+
+.wordTiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  flex: 1;
+}
+
+.mini {
+  position: relative;
+  width: 40px;
+  height: 44px;
+  border: 0;
+  padding: 0;
+  border-radius: 6px;
+  background: var(--tm-tile);
+  color: var(--tm-tile-ink);
+  box-shadow: 0 2px 0 var(--tm-tile-edge);
+  font: 900 1.4rem / 44px var(--tm-tile-font);
+  text-align: center;
+  cursor: pointer;
+}
+
+.mini i {
+  position: absolute;
+  right: 3px;
+  bottom: 2px;
+  font: 700 0.65rem / 1 var(--tm-font);
+  font-style: normal;
+}
+
+.empty {
+  color: var(--tm-mute);
+}
+
+.status {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ok {
+  color: var(--tm-ok);
+}
+
+.bad {
+  color: var(--tm-bad);
+}
+
+.result {
+  margin-top: 18px;
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--tm-counter);
+  border: 1.5px solid var(--tm-line);
+}
+
+.result h2 {
+  margin: 0 0 8px;
+  font-size: 1.4rem;
+  line-height: 1.2;
+}
+
+.result p {
+  margin: 6px 0;
+}
+
+.share {
+  width: 100%;
+  margin-top: 12px;
+}
+
+.how {
+  margin-top: 24px;
+  font-size: 0.95rem;
+  line-height: 1.55;
+  color: var(--tm-mute);
+}
+
+.how b {
+  color: var(--tm-ink);
+}
+
+.credit {
+  margin-top: 16px;
+  font-size: 0.8rem;
+  color: var(--tm-mute);
+}
+
+.credit a {
+  color: inherit;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile {
+    transition: none;
+  }
+}
