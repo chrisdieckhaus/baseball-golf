@@ -1,7 +1,7 @@
 // Tilemart: a daily word game (playtest). Each day everyone gets the same
 // stall of letter tiles, and you spell one word from it, using each letter as
 // often as you like. Every letter in your word is bought once at its Scrabble
-// value, up to a budget of 15. Your score is the word's Scrabble value,
+// value, up to a budget of 10. Your score is the word's Scrabble value,
 // doubled at 7+ letters (like a Scrabble bingo), plus every point you didn't spend.
 //
 // Everything runs in the browser: the stall comes from the date, and the word
@@ -13,9 +13,12 @@ export const TILE_POINTS: Readonly<Record<string, number>> = {
   n: 1, o: 1, p: 3, q: 10, r: 1, s: 1, t: 1, u: 1, v: 4, w: 4, x: 8, y: 4, z: 10,
 };
 
-/** Points to spend each day. With unspent points counting, the 8–10 point letters are worth it about a quarter of the days. */
-export const BUDGET = 15;
-/** Tiles in the stall. With a budget of 15 you can afford about two-thirds of them. */
+/**
+ * Points to spend each day. At 15 the cap almost never mattered (it changed the
+ * best word on 12% of days); at 10 it changes it on about half.
+ */
+export const BUDGET = 10;
+/** Tiles in the stall. */
 export const STALL_SIZE = 10;
 export const STALL_VOWELS = 3;
 export const MIN_WORD_LENGTH = 3;
