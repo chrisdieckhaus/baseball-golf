@@ -94,13 +94,12 @@ A fourth daily game on the same data, baseball only. Each day everyone gets the 
 A daily word game, parked here while it's playtested. It isn't a sports game, so it's unlisted (not in the nav or sitemap, and `noindex`) and has its own look: the page hides the site nav and covers the ballpark background (`src/app/tilemart/tilemart.module.css`).
 
 - **The stall:** each day everyone gets the same 10 different letters (3 vowels, at least two worth 4+ points), seeded from the date. A new stall opens at midnight Eastern. Days are numbered from Nov 30, 2026.
-- **Shop:** each tile costs its Scrabble value, and you have 15 points. Buying locks your letters.
-- **Spell:** one word of 3+ letters from the letters you bought, each usable any number of times.
-- **Score:** the word's Scrabble value, doubled at 7+ letters (like a Scrabble bingo), plus every point left unspent. No word scores 0. The page spells out the math as you type ("9 letter points × 2 for 7+ letters + 10 unspent = 28").
+- **Spell:** one word of 3+ letters straight from the stall, using each letter as often as you like. Every letter in your word is bought once at its Scrabble value, up to 15 points; a letter you can't afford is greyed out. (An earlier version had a separate shopping step, but with one word the best buy is always just that word's letters, so it was dropped.)
+- **Score:** the word's Scrabble value, doubled at 7+ letters (like a Scrabble bingo), plus every point left unspent. No word scores 0. The page spells out the math as you type ("Buys G I J N for 12 · 17 letter points × 2 for 7+ letters + 3 unspent = 37").
 - **Share text:** your score against the best possible, e.g. `Tilemart #1 · Nov 30, 2026` / `15 of a possible 36` (`37 · the best possible! 🏆` for a perfect score).
-- **After:** the best your letters could score, and the best possible buy and word (counting unspent points). Both use only the common word list, so a rarer valid word can beat them.
-- **Tuning:** a year of simulated stalls picked 10 tiles and 15 points: you can afford about two-thirds of the stall. With unspent points counting, the best play buys an 8–10 point letter on about 23% of the days one is offered (53% before unspent points counted and doubling moved from 6 to 7 letters), and the best total is typically 38.
-- **Everything runs in the browser** (no database). Progress is saved in `localStorage` per day. "Practice stall" plays a random stall that isn't saved.
+- **After:** the best possible word, with its math. It comes from the common word list only, so a rarer valid word can beat it.
+- **Tuning:** a year of simulated stalls picked 10 tiles and 15 points: you can afford about two-thirds of the stall. With unspent points counting, the best word uses an 8–10 point letter on about 23% of the days one is offered (53% before unspent points counted and doubling moved from 6 to 7 letters), and the best total is typically 38.
+- **Everything runs in the browser** (no database). Progress is saved in `localStorage` per day (`tilemart:v2:<date>`). "Practice stall" plays a random stall that isn't saved.
 - **Word lists:** `public/tilemart/common.txt` (SCOWL sizes 10–35) and `words.txt` (sizes 40–60, also accepted), from [SCOWL](http://wordlist.aspell.net/) via the `wordlist-english` npm package. Rebuild with `scripts/build_tilemart_words.mjs`; SCOWL's copyright notice ships beside them.
 - **Code:** `src/lib/tilemart.ts` (stall, scoring, best play, share text), `src/components/TilemartGame.tsx`, `src/app/tilemart/`.
 

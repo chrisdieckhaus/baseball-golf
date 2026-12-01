@@ -75,18 +75,16 @@ describe("Tilemart scoring", () => {
   });
 
   it("adds unspent points to the word's score", () => {
-    expect(finalScore("babbled", 8)).toBe(28 + 7);
-    expect(finalScore("cat", 5)).toBe(5 + 10);
+    expect(finalScore("babbled")).toBe(28 + 7); // buys a b d e l for 8
+    expect(finalScore("cat")).toBe(5 + 10);
   });
 
-  it("finds the best play, counting what's left unspent", () => {
+  it("finds the best word, counting what's left unspent", () => {
     const words = ["cat", "bee", "bat", "bled", "dabbled", "babbled", "zebra"];
     // BABBLED: 28 + 7 left = 35. DABBLED: 26 + 7. BLED: 7 + 7. ZEBRA costs 16 (too much).
     expect(bestPlay("abcdeltrz", words)).toMatchObject({ word: "babbled", total: 35, cost: 8 });
     // Without the Z: BEE (5 + 11 = 16) beats CAT (5 + 10) and BAT (5 + 10).
     expect(bestPlay("abcet", words)).toMatchObject({ word: "bee", total: 16, letters: ["b", "e"] });
-    // Letters already bought for 8: only the word matters (CAT, BEE and BAT tie at 5; the first wins).
-    expect(bestPlay("abcet", words, 8)).toMatchObject({ word: "cat", total: 5 + 7, cost: 8 });
     expect(bestPlay("xyz", words)).toBeNull();
   });
 });

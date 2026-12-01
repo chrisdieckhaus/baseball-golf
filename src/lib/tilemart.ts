@@ -1,8 +1,8 @@
 // Tilemart: a daily word game (playtest). Each day everyone gets the same
-// stall of letter tiles. Each tile costs its Scrabble value. Spend up to the
-// budget, then spell one word with the letters you bought, using each as often
-// as you like. The word scores its Scrabble value, doubled at 7+ letters (like a Scrabble bingo), and
-// every unspent point is added to the score.
+// stall of letter tiles, and you spell one word from it, using each letter as
+// often as you like. Every letter in your word is bought once at its Scrabble
+// value, up to a budget of 15. Your score is the word's Scrabble value,
+// doubled at 7+ letters (like a Scrabble bingo), plus every point you didn't spend.
 //
 // Everything runs in the browser: the stall comes from the date, and the word
 // lists are static files in public/tilemart/ (scripts/build_tilemart_words.mjs).
@@ -13,7 +13,7 @@ export const TILE_POINTS: Readonly<Record<string, number>> = {
   n: 1, o: 1, p: 3, q: 10, r: 1, s: 1, t: 1, u: 1, v: 4, w: 4, x: 8, y: 4, z: 10,
 };
 
-/** Points to spend each day. 15 makes the 8–10 point letters worth buying about half the time. */
+/** Points to spend each day. With unspent points counting, the 8–10 point letters are worth it about a quarter of the days. */
 export const BUDGET = 15;
 /** Tiles in the stall. With a budget of 15 you can afford about two-thirds of them. */
 export const STALL_SIZE = 10;
@@ -88,9 +88,9 @@ export function wordScore(word: string): number {
   return doubled ? letters * 2 : letters;
 }
 
-/** A round's final score: the word's score plus every point left unspent. (No word scores 0.) */
-export function finalScore(word: string, spent: number): number {
-  return wordScore(word) + Math.max(0, BUDGET - spent);
+/** A word's final score: its score plus every point its letters leave unspent. */
+export function finalScore(word: string): number {
+  return wordScore(word) + BUDGET - lettersCost(word);
 }
 
 /** Whether a word can be spelled from these letters, each usable any number of times. */
@@ -104,7 +104,7 @@ export interface BestPlay {
   word: string;
   /** The word's score (letter points, doubled at 7+ letters). */
   wordScore: number;
-  /** The letters bought, sorted. */
+  /** The letters it buys, sorted. */
   letters: string[];
   /** What they cost. */
   cost: number;
@@ -113,20 +113,17 @@ export interface BestPlay {
 }
 
 /**
- * The best play in `words` from `letters`: highest word score plus unspent
- * points. With `spent`, the letters are already bought and cost that much, so
- * only the word matters. Without it, you buy just the letters the word needs,
- * up to the budget. Ties go to the word found first. Null if nothing can be
- * spelled.
+ * The best word in `words` from these letters: the highest word score plus
+ * unspent points, with its letters costing no more than the budget. Ties go
+ * to the word found first. Null if nothing can be spelled.
  */
-export function bestPlay(letters: Iterable<string>, words: Iterable<string>, spent?: number): BestPlay | null {
-  const have = [...new Set(letters)].sort();
-  const haveSet = new Set(have);
+export function bestPlay(letters: Iterable<string>, words: Iterable<string>): BestPlay | null {
+  const have = new Set(letters);
   let best: BestPlay | null = null;
   for (const w of words) {
-    if (!canSpell(w, haveSet)) continue;
-    const needed = spent === undefined ? [...new Set(w)].sort() : have;
-    const cost = spent ?? lettersCost(needed);
+    if (!canSpell(w, have)) continue;
+    const needed = [...new Set(w)].sort();
+    const cost = lettersCost(needed);
     if (cost > BUDGET) continue;
     const ws = wordScore(w);
     const total = ws + BUDGET - cost;
