@@ -9,7 +9,7 @@ import { pageMetadata } from "@/lib/site";
 export const metadata: Metadata = {
   ...pageMetadata({
     title: "Tilemart: Daily Word Game",
-    description: "Buy letter tiles with 15 points, then spell the highest-scoring word you can.",
+    description: "Letter tiles ride a conveyor belt: buy or pass each one with 15 points, then spell the best word you can.",
     path: "/tilemart",
   }),
   robots: { index: false },

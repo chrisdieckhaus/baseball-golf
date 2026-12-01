@@ -1,8 +1,9 @@
-// Tilemart: a daily word game (playtest). Each day everyone gets the same
-// stall of letter tiles, and you spell one word from it, using each letter as
-// often as you like. Every letter in your word is bought once at its Scrabble
-// value, up to a budget of 10. Your score is the word's Scrabble value,
-// doubled at 7+ letters (like a Scrabble bingo), plus every point you didn't spend.
+// Tilemart: a daily word game (playtest). Each day 12 letter tiles ride a
+// conveyor belt, the same for everyone. You buy or pass each one before seeing
+// the next, paying its Scrabble value out of 15 points. When the belt stops,
+// you spell one word from what you bought, using each letter as often as you
+// like. Your score is the word's Scrabble value, doubled at 7+ letters (like a
+// Scrabble bingo), plus every point you didn't spend.
 //
 // Everything runs in the browser: the stall comes from the date, and the word
 // lists are static files in public/tilemart/ (scripts/build_tilemart_words.mjs).
@@ -14,13 +15,14 @@ export const TILE_POINTS: Readonly<Record<string, number>> = {
 };
 
 /**
- * Points to spend each day. At 15 the cap almost never mattered (it changed the
- * best word on 12% of days); at 10 it changes it on about half.
+ * Points to spend each day. You can't see what's coming, so 15 is tight
+ * enough: over a year of belts, buying every cheap letter scores about 30 and
+ * perfect foresight about 41.
  */
-export const BUDGET = 10;
-/** Tiles in the stall. */
-export const STALL_SIZE = 10;
-export const STALL_VOWELS = 3;
+export const BUDGET = 15;
+/** Tiles on the belt, all different letters. */
+export const BELT_SIZE = 12;
+export const BELT_VOWELS = 4;
 export const MIN_WORD_LENGTH = 3;
 /** Words this long or longer score double, like a Scrabble bingo (all 7 tiles). */
 export const LONG_WORD = 7;
@@ -53,21 +55,26 @@ export function hashSeed(text: string): number {
 }
 
 /**
- * The stall for a seed: STALL_SIZE different letters, sorted, with exactly
- * STALL_VOWELS vowels and at least two letters worth 4 or more.
+ * The belt for a seed: BELT_SIZE different letters in the order they come,
+ * with exactly BELT_VOWELS vowels and at least two letters worth 4 or more.
  */
-export function makeStall(seed: string): string[] {
-  const r = rng(hashSeed(`tilemart:${seed}`));
+export function makeBelt(seed: string): string[] {
+  const r = rng(hashSeed(`belt:${seed}`));
   for (;;) {
     const vowels = [...VOWELS];
     const picked: string[] = [];
-    while (picked.length < STALL_VOWELS) picked.push(vowels.splice(Math.floor(r() * vowels.length), 1)[0]);
+    while (picked.length < BELT_VOWELS) picked.push(vowels.splice(Math.floor(r() * vowels.length), 1)[0]);
     const consonants = new Set<string>();
-    while (consonants.size < STALL_SIZE - STALL_VOWELS) {
+    while (consonants.size < BELT_SIZE - BELT_VOWELS) {
       consonants.add(CONSONANT_BAG[Math.floor(r() * CONSONANT_BAG.length)]);
     }
-    const letters = [...picked, ...consonants].sort();
-    if (letters.filter((l) => TILE_POINTS[l] >= 4).length >= 2) return letters;
+    const letters = [...picked, ...consonants];
+    if (letters.filter((l) => TILE_POINTS[l] >= 4).length < 2) continue;
+    for (let i = letters.length - 1; i > 0; i--) {
+      const j = Math.floor(r() * (i + 1));
+      [letters[i], letters[j]] = [letters[j], letters[i]];
+    }
+    return letters;
   }
 }
 
@@ -91,9 +98,12 @@ export function wordScore(word: string): number {
   return doubled ? letters * 2 : letters;
 }
 
-/** A word's final score: its score plus every point its letters leave unspent. */
-export function finalScore(word: string): number {
-  return wordScore(word) + BUDGET - lettersCost(word);
+/**
+ * A final score: the word's score plus every point left unspent. `spent` is
+ * what you paid for your letters (by default, just this word's letters).
+ */
+export function finalScore(word: string, spent = lettersCost(word)): number {
+  return wordScore(word) + BUDGET - spent;
 }
 
 /** Whether a word can be spelled from these letters, each usable any number of times. */
@@ -117,16 +127,18 @@ export interface BestPlay {
 
 /**
  * The best word in `words` from these letters: the highest word score plus
- * unspent points, with its letters costing no more than the budget. Ties go
- * to the word found first. Null if nothing can be spelled.
+ * unspent points. Without `spent`, you'd buy just the word's letters, up to the
+ * budget (the best possible with the whole belt). With it, the letters are
+ * already bought for that much and only the word matters. Ties go to the word
+ * found first. Null if nothing can be spelled.
  */
-export function bestPlay(letters: Iterable<string>, words: Iterable<string>): BestPlay | null {
+export function bestPlay(letters: Iterable<string>, words: Iterable<string>, spent?: number): BestPlay | null {
   const have = new Set(letters);
   let best: BestPlay | null = null;
   for (const w of words) {
     if (!canSpell(w, have)) continue;
     const needed = [...new Set(w)].sort();
-    const cost = lettersCost(needed);
+    const cost = spent ?? lettersCost(needed);
     if (cost > BUDGET) continue;
     const ws = wordScore(w);
     const total = ws + BUDGET - cost;

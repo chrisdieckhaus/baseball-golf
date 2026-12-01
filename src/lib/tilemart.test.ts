@@ -7,9 +7,9 @@ import {
   canSpell,
   finalScore,
   lettersCost,
-  makeStall,
-  STALL_SIZE,
-  STALL_VOWELS,
+  BELT_SIZE,
+  BELT_VOWELS,
+  makeBelt,
   TILE_POINTS,
   tilemartNumber,
   tilemartShareText,
@@ -21,30 +21,36 @@ const readList = (name: string) =>
   fs.readFileSync(path.join(import.meta.dirname, "../../public/tilemart", name), "utf8").split("\n").filter(Boolean);
 const common = readList("common.txt");
 
-describe("Tilemart stalls", () => {
+describe("Tilemart belts", () => {
   it("are the same for everyone on a date, and differ day to day", () => {
-    expect(makeStall("2026-11-30")).toEqual(makeStall("2026-11-30"));
-    expect(makeStall("2026-11-30")).not.toEqual(makeStall("2026-12-01"));
+    expect(makeBelt("2026-11-30")).toEqual(makeBelt("2026-11-30"));
+    expect(makeBelt("2026-11-30")).not.toEqual(makeBelt("2026-12-01"));
   });
 
-  it("have 10 different sorted letters, 3 vowels and at least two letters worth 4+", () => {
+  it("match the prototype's belt for launch day", () => {
+    expect(makeBelt("2026-11-30").join("")).toBe("txkiyhdoaren");
+  });
+
+  it("have 12 different letters, 4 vowels and at least two letters worth 4+, in shuffled order", () => {
+    let sorted = 0;
     for (let i = 0; i < 365; i++) {
-      const s = makeStall(dateAt(i));
-      expect(s).toHaveLength(STALL_SIZE);
-      expect(new Set(s).size).toBe(STALL_SIZE);
-      expect([...s].sort()).toEqual(s);
-      expect(s.filter((l) => "aeiou".includes(l))).toHaveLength(STALL_VOWELS);
-      expect(s.filter((l) => TILE_POINTS[l] >= 4).length).toBeGreaterThanOrEqual(2);
+      const b = makeBelt(dateAt(i));
+      expect(b).toHaveLength(BELT_SIZE);
+      expect(new Set(b).size).toBe(BELT_SIZE);
+      expect(b.filter((l) => "aeiou".includes(l))).toHaveLength(BELT_VOWELS);
+      expect(b.filter((l) => TILE_POINTS[l] >= 4).length).toBeGreaterThanOrEqual(2);
+      if (b.join("") === [...b].sort().join("")) sorted++;
     }
+    expect(sorted).toBe(0);
   });
 
-  it("never let you buy the whole stall", () => {
-    for (let i = 0; i < 365; i++) expect(lettersCost(makeStall(dateAt(i)))).toBeGreaterThan(BUDGET);
+  it("never let you buy the whole belt", () => {
+    for (let i = 0; i < 365; i++) expect(lettersCost(makeBelt(dateAt(i)))).toBeGreaterThan(BUDGET);
   });
 
-  it("always have a common word you can afford", () => {
+  it("always have a good common word for someone who knew the whole belt", () => {
     for (let i = 0; i < 60; i++) {
-      const best = bestPlay(makeStall(dateAt(i)), common);
+      const best = bestPlay(makeBelt(dateAt(i)), common);
       expect(best).not.toBeNull();
       expect(best!.cost).toBeLessThanOrEqual(BUDGET);
       expect(best!.total).toBe(best!.wordScore + BUDGET - best!.cost);
@@ -77,6 +83,7 @@ describe("Tilemart scoring", () => {
   it("adds unspent points to the word's score", () => {
     expect(finalScore("babbled")).toBe(28 + BUDGET - 8); // buys a b d e l for 8
     expect(finalScore("cat")).toBe(5 + BUDGET - 5); // c a t cost 5
+    expect(finalScore("cat", 9)).toBe(5 + BUDGET - 9); // bought more than the word used
   });
 
   it("finds the best word, counting what's left unspent", () => {
@@ -85,6 +92,8 @@ describe("Tilemart scoring", () => {
     expect(bestPlay("abcdeltrz", words)).toMatchObject({ word: "babbled", total: 28 + BUDGET - 8, cost: 8 });
     // BEE (5, buys b e for 4) beats CAT and BAT (5, buying three letters for 5).
     expect(bestPlay("abcet", words)).toMatchObject({ word: "bee", total: 5 + BUDGET - 4, letters: ["b", "e"] });
+    // Letters already bought for 8: only the word matters (CAT, BEE and BAT tie at 5; the first wins).
+    expect(bestPlay("abcet", words, 8)).toMatchObject({ word: "cat", total: 5 + BUDGET - 8, cost: 8 });
     expect(bestPlay("xyz", words)).toBeNull();
   });
 });
