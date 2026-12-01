@@ -143,22 +143,21 @@ export function tilemartNumber(date: string): number {
 }
 
 /**
- * The text a player pastes into a group chat. Spoiler-free: the word's length
- * and score, never its letters.
+ * The text a player pastes into a group chat: your score against the best
+ * possible, with a 10-square bar showing how close you got. Spoiler-free.
  *
  *   Tilemart #1 · Nov 30, 2026
- *   🟧🟧🟧🟧🟧🟧🟧🟧🟧 18 + 🪙 10
- *   28 of a possible 39
+ *   🟩🟩🟩🟩⬜⬜⬜⬜⬜⬜
+ *   15 of a possible 36
  *   https://dailydugout.com/tilemart
  */
 export function tilemartShareText(input: {
   date: string | null; // null for a practice stall
-  word: string; // "" if they gave up
-  spent: number;
-  best: number; // the best possible total
+  score: number; // final score (0 if they gave up)
+  best: number; // the best possible score
   url: string;
 }): string {
-  const { date, word, spent, best, url } = input;
+  const { date, score, best, url } = input;
   const title = date
     ? `Tilemart #${tilemartNumber(date)} · ${new Date(`${date}T12:00:00Z`).toLocaleDateString("en-US", {
         month: "short",
@@ -167,8 +166,10 @@ export function tilemartShareText(input: {
         timeZone: "UTC",
       })}`
     : "Tilemart · practice";
-  const total = word ? finalScore(word, spent) : 0;
-  const line = word ? `${"🟧".repeat(word.length)} ${wordScore(word)} + 🪙 ${BUDGET - spent}` : "⬜ no word";
-  const verdict = total >= best ? `${total} · best possible! 🏆` : `${total} of a possible ${best}`;
-  return [title, line, verdict, url].join("\n");
+  const top = score >= best;
+  // A full bar only for the best possible; any score above 0 shows at least one square.
+  const filled = top ? 10 : Math.min(9, Math.max(score > 0 ? 1 : 0, Math.round((10 * score) / Math.max(best, 1))));
+  const bar = "🟩".repeat(filled) + "⬜".repeat(10 - filled);
+  const line = top ? `${score} · the best possible! 🏆` : `${score} of a possible ${best}`;
+  return [title, bar, line, url].join("\n");
 }

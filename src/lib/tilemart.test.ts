@@ -97,12 +97,17 @@ describe("Tilemart share text", () => {
     expect(tilemartNumber("2026-12-25")).toBe(26);
   });
 
-  it("shows length and score, never the word", () => {
-    const text = tilemartShareText({ date: "2026-11-30", word: "intuition", spent: 5, best: 37, url: "https://dailydugout.com/tilemart" });
-    expect(text).toBe("Tilemart #1 · Nov 30, 2026\n🟧🟧🟧🟧🟧🟧🟧🟧🟧 18 + 🪙 10\n28 of a possible 37\nhttps://dailydugout.com/tilemart");
-    expect(text).not.toMatch(/intuition/i);
-    expect(tilemartShareText({ date: null, word: "babbled", spent: 8, best: 35, url: "u" })).toBe(
-      "Tilemart · practice\n🟧🟧🟧🟧🟧🟧🟧 28 + 🪙 7\n35 · best possible! 🏆\nu",
+  it("shows the score against the best possible, with a bar", () => {
+    const url = "https://dailydugout.com/tilemart";
+    expect(tilemartShareText({ date: "2026-11-30", score: 15, best: 36, url })).toBe(
+      `Tilemart #1 · Nov 30, 2026\n🟩🟩🟩🟩⬜⬜⬜⬜⬜⬜\n15 of a possible 36\n${url}`,
     );
+    expect(tilemartShareText({ date: null, score: 37, best: 37, url: "u" })).toBe(
+      "Tilemart · practice\n🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩\n37 · the best possible! 🏆\nu",
+    );
+    // Close but not the best never shows a full bar; anything above 0 shows a square.
+    expect(tilemartShareText({ date: null, score: 36, best: 37, url: "u" }).split("\n")[1]).toBe("🟩".repeat(9) + "⬜");
+    expect(tilemartShareText({ date: null, score: 1, best: 37, url: "u" }).split("\n")[1]).toBe("🟩" + "⬜".repeat(9));
+    expect(tilemartShareText({ date: null, score: 0, best: 37, url: "u" }).split("\n")[1]).toBe("⬜".repeat(10));
   });
 });

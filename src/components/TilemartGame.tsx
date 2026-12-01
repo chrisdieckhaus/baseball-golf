@@ -394,8 +394,7 @@ export default function TilemartGame({ today }: { today: string }) {
                   getText={() =>
                     tilemartShareText({
                       date: practice ? null : today,
-                      word: isWord ? word : "",
-                      spent,
+                      score: total,
                       best: best.all?.total ?? 0,
                       url: `${window.location.origin}/tilemart`,
                     })
