@@ -90,6 +90,21 @@ A fourth daily game on the same data, baseball only. Each day everyone gets the 
 - **Data:** `scripts/build_data.py` also writes `src/data/number.json` (server-only): every player's career total in each stat, non-zero totals only. `scripts/build_number_slots.py` writes `src/data/number-slots.json` (server-only): each player's decades, franchises, leagues, positions and awards as bit masks, from Lahman's Appearances, Teams, HallOfFame, AllstarFull and AwardsPlayers. `npm run data` runs both.
 - **Code:** `src/lib/number*.ts`, `src/app/api/number/route.ts`, `src/components/NumberGame.tsx`, `src/app/number/`.
 
+## Tilemart (`/tilemart`, playtest)
+A daily word game, parked here while it's playtested. It isn't a sports game, so it's unlisted (not in the nav or sitemap, and `noindex`) and has its own look: the page hides the site nav and covers the ballpark background with a corner shop and a conveyor belt (`src/app/tilemart/tilemart.module.css`).
+
+- **The belt:** each day everyone gets the same 12 different letters (4 vowels, at least two worth 4+ points) in the same order, seeded from the date. A new belt runs at midnight Eastern. Days are numbered from Nov 30, 2026.
+- **Buy or pass:** tiles come one at a time, and you buy or pass each before seeing the next, with no going back. Each costs its Scrabble value, out of 15 points. The belt shows the last two tiles, the current one, and the next three face-down. It stops at the end, or as soon as you're out of points. Keys: B / P (or ↑ / →).
+- **Spell:** one word of 3+ letters from what you bought, using each letter as often as you like.
+- **Score:** the word's Scrabble value, doubled at 7+ letters (like a Scrabble bingo), plus every point left unspent. No word scores 0. The page shows the math as you type ("14 letter points × 2 for 7+ letters + 6 unspent = 34").
+- **After:** the best word your letters could make, and the best possible if you'd known the whole belt. Both come from the common word list only, so a rarer valid word can beat them.
+- **Share text:** your score against the best possible, e.g. `Tilemart #1 · Nov 30, 2026` / `34 of a possible 41` (`41 · the best possible! 🏆` for a perfect score).
+- **How it got here:** earlier versions showed the whole stall. With one word and reusable letters, the best buy was always exactly that word's letters, so shopping was either redundant or (with automatic buying) the budget rarely mattered. Hiding what's coming is what makes the budget bite.
+- **Tuning:** over a year of simulated belts at 12 tiles and 15 points, buying every cheap letter you see scores about 30, and perfect foresight about 41.
+- **Everything runs in the browser** (no database). Progress is saved in `localStorage` per day (`tilemart:v3:<date>`). "Practice belt" plays a random belt that isn't saved.
+- **Word lists:** `public/tilemart/common.txt` (SCOWL sizes 10–35) and `words.txt` (sizes 40–60, also accepted), from [SCOWL](http://wordlist.aspell.net/) via the `wordlist-english` npm package. Rebuild with `scripts/build_tilemart_words.mjs`; SCOWL's copyright notice ships beside them.
+- **Code:** `src/lib/tilemart.ts` (belt, scoring, best play, share text), `src/components/TilemartGame.tsx`, `src/app/tilemart/`.
+
 ## NBA versions (prototype, off by default)
 Every game has an NBA version under `/nba`: Basketball Golf (`/nba/golf`, with Player mode at `/nba/golf/player`) and Hit the Number (`/nba/number`), each with its archive.
 
