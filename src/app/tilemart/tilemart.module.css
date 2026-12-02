@@ -351,33 +351,38 @@
 .wordBox {
   margin-top: 16px;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
-  min-height: 72px;
+  height: 72px;
   padding: 10px 12px;
   border: 2px solid var(--tm-red);
   border-radius: 12px;
 }
 
+/* One row that never wraps: tiles shrink to fit long words (--n = letters in the word). */
 .wordTiles {
+  container-type: inline-size;
   display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
+  align-items: center;
+  gap: 4px;
   flex: 1;
+  height: 100%;
+  overflow: hidden;
+  --tile-w: min(40px, calc((100cqw - (var(--n) - 1) * 4px) / var(--n)));
+  --tile-h: min(44px, calc(var(--tile-w) * 1.1));
 }
 
 .mini {
   position: relative;
-  width: 40px;
-  height: 44px;
+  flex: none;
+  width: var(--tile-w);
+  height: var(--tile-h);
   border: 0;
   padding: 0;
   border-radius: 6px;
   background: var(--tm-tile);
   color: var(--tm-tile-ink);
   box-shadow: 0 2px 0 var(--tm-tile-edge);
-  font: 900 1.4rem / 44px var(--tm-tile-font);
+  font: 900 min(1.4rem, calc(var(--tile-w) * 0.6)) / var(--tile-h) var(--tm-tile-font);
   text-align: center;
   cursor: pointer;
 }
@@ -386,7 +391,7 @@
   position: absolute;
   right: 3px;
   bottom: 2px;
-  font: 700 0.65rem / 1 var(--tm-font);
+  font: 700 min(0.65rem, calc(var(--tile-w) * 0.3)) / 1 var(--tm-font);
   font-style: normal;
 }
 
@@ -411,7 +416,9 @@
 
 .math {
   margin: 8px 0 0;
+  min-height: 2.9em; /* two lines, so the buttons below don't jump */
   font-size: 0.92rem;
+  line-height: 1.45;
   color: var(--tm-mute);
 }
 

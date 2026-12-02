@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import ShareButton from "@/components/ShareButton";
 import {
   BELT_SIZE,
@@ -196,15 +196,8 @@ export default function TilemartGame({ today }: { today: string }) {
     </span>
   );
 
-  const status = !word
-    ? ""
-    : word.length < MIN_WORD_LENGTH
-      ? "Too short"
-      : !words
-        ? ""
-        : isWord
-          ? `${total} pts`
-          : "Not a word";
+  // Shown under the word box for a word that doesn't count (yet).
+  const status = !word || isWord ? "" : word.length < MIN_WORD_LENGTH ? "Too short" : !words ? "" : "Not a word";
 
   return (
     <div className={styles.root}>
@@ -301,7 +294,7 @@ export default function TilemartGame({ today }: { today: string }) {
         {loaded && !shopping && (
           <section aria-label="Your word">
             <div className={styles.wordBox}>
-              <div className={styles.wordTiles}>
+              <div className={styles.wordTiles} style={{ "--n": Math.max(word.length, 1) } as CSSProperties}>
                 {word ? (
                   [...word].map((l, i) => (
                     <button
@@ -322,14 +315,20 @@ export default function TilemartGame({ today }: { today: string }) {
                   </span>
                 )}
               </div>
-              {status && <span className={`${styles.status} ${isWord ? styles.ok : styles.bad}`}>{status}</span>}
             </div>
             {!done && (
               <>
-                <p className={styles.math}>
-                  {isWord
-                    ? scoreMath(word, spent)
-                    : `${LONG_WORD}+ letter words score double. Unspent points are added to your score.`}
+                {/* Feedback sits below the box (fixed height) so the box never changes size. */}
+                <p className={styles.math} aria-live="polite">
+                  {isWord ? (
+                    <>
+                      <span className={`${styles.status} ${styles.ok}`}>{total} pts.</span> {scoreMath(word, spent)}
+                    </>
+                  ) : status ? (
+                    <span className={`${styles.status} ${styles.bad}`}>{status}</span>
+                  ) : (
+                    `${LONG_WORD}+ letter words score double. Unspent points are added to your score.`
+                  )}
                 </p>
                 <div className={styles.row}>
                   <button type="button" className={styles.btn} onClick={submit} disabled={!isWord}>
@@ -338,10 +337,13 @@ export default function TilemartGame({ today }: { today: string }) {
                   <button
                     type="button"
                     className={`${styles.btn} ${styles.ghost}`}
-                    onClick={() => removeAt(word.length - 1)}
+                    onClick={() => {
+                      update({ ...state, word: "" });
+                      setMsg("");
+                    }}
                     disabled={!word}
                   >
-                    Delete
+                    Clear
                   </button>
                   <button
                     type="button"
