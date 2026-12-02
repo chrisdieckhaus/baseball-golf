@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { NumberCompare } from "@/components/CompareStats";
@@ -82,6 +82,9 @@ export default function NumberGame({ round, isToday, today, canPractice = false 
   const [stats, setStats] = useState<NumberStats | null>(null);
   const [busy, setBusy] = useState(false);
   const [synced, setSynced] = useState(false);
+  // Deep Cuts (the second bonus round) opens once Max it out is done.
+  const [maxDone, setMaxDone] = useState(false);
+  const openDeep = useCallback(() => setMaxDone(true), []);
   const [error, setError] = useState<string | null>(null);
   const [fresh, setFresh] = useState(-1);
   // Remounts the search box after each pick, so it starts empty.
@@ -337,7 +340,9 @@ export default function NumberGame({ round, isToday, today, canPractice = false 
       )}
 
       {/* The bonus round opens once the main round is done, so it can't give the main round away. */}
-      {state.done && synced && slots && <NumberMax round={round} isToday={isToday} />}
+      {state.done && synced && slots && <NumberMax round={round} isToday={isToday} mode="max" onDone={openDeep} />}
+      {/* Deep Cuts opens once Max it out is done. */}
+      {state.done && synced && slots && maxDone && <NumberMax round={round} isToday={isToday} mode="deep" />}
 
       <nav className={styles.links}>
         {round.practice ? (

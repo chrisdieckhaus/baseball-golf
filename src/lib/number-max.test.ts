@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { publicNumberRound } from "./number";
 import { bestMax, careerRank, maxState, validateMaxPicks } from "./number-data";
-import { bestThree, buildMaxShareText, maxBucket, maxSquare, percentOfBest } from "./number-max";
+import { bestThree, buildMaxShareText, deepBucket, maxBucket, maxSquare, percentOfBest } from "./number-max";
 import { newNumberRound } from "./number-rounds";
-import { fitsSlot, slotLabel } from "./number-slots";
+import { fitsSlot, slotLabel, slotPlayers } from "./number-slots";
 
 const dateAt = (i: number) => new Date(Date.UTC(2026, 10, 21 + i)).toISOString().slice(0, 10);
 
@@ -99,5 +99,50 @@ describe("all-time ranks", () => {
     const best = bestMax(round);
     const state = maxState(round, [{ id: best.picks[0].id, slot: 0 }]);
     expect(state.picks[0].rank).toBe(careerRank(round.statKey, state.picks[0].value)!.rank);
+  });
+});
+
+describe("Deep Cuts", () => {
+  it("finds the smallest three with at least 1 each, without reusing anyone", () => {
+    const players = [
+      { id: "A", value: 1, fit: 0b011 },
+      { id: "B", value: 9, fit: 0b001 },
+      { id: "C", value: 2, fit: 0b010 },
+      { id: "D", value: 3, fit: 0b100 },
+      { id: "Z", value: 0, fit: 0b111 },
+    ];
+    const best = bestThree(players, "deep");
+    expect(best.total).toBe(6); // A(1) + C(2) + D(3) beats B(9) + A(1) + D(3)
+    expect(best.picks.map((p) => p?.id)).toEqual(["A", "C", "D"]);
+  });
+
+  it("turns away a player with 0, and scores by how far over the deepest", () => {
+    for (const sport of ["mlb", "nba"] as const) {
+      const date = "2026-11-27";
+      const round = publicNumberRound(date, newNumberRound(date, sport), (r) => slotLabel(r, sport), sport);
+      const best = bestMax(round, "deep");
+      best.picks.forEach((p, s) => {
+        expect(p.value).toBeGreaterThan(0);
+        expect(fitsSlot(p.id, round.slots![s], sport)).toBe(true);
+      });
+      const deepest = maxState(round, best.picks.map((p, s) => ({ id: p.id, slot: s })), "deep");
+      expect(deepest.over).toBe(0);
+      expect(deepest.percent).toBeNull();
+      expect(buildMaxShareText(round, deepest, "u", "deep").split("\n")[2]).toContain("As deep as it gets");
+    }
+    const round = publicNumberRound("2026-11-27", newNumberRound("2026-11-27"), (r) => slotLabel(r));
+    // A pitcher who never batted fits plenty of slots and has 0 hits/RBIs/HR.
+    const zero = slotPlayers(round.statKey, round.slots!).find((p) => p.value === 0)!;
+    const slot = [0, 1, 2].find((s) => zero.fit & (1 << s))!;
+    const res = validateMaxPicks(round, [{ id: zero.id, slot }], [], "deep");
+    expect(res).toEqual({ error: expect.stringContaining("0 career") });
+    expect(validateMaxPicks(round, [{ id: zero.id, slot }], [], "max")).toHaveProperty("picks");
+  });
+
+  it("marks squares the other way and buckets by how far over", () => {
+    expect(maxSquare(3, 3, "deep")).toBe("🟩");
+    expect(maxSquare(6, 3, "deep")).toBe("🟨");
+    expect(maxSquare(7, 3, "deep")).toBe("⬜");
+    expect([0, 1, 2, 3, 5, 10, 25, 100, 101].map(deepBucket)).toEqual([0, 1, 1, 2, 2, 3, 4, 5, 6]);
   });
 });

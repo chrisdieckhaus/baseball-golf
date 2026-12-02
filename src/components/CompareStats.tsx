@@ -1,5 +1,5 @@
 import { numberBucket, numberBucketLimits } from "@/lib/number";
-import { maxBucket } from "@/lib/number-max";
+import { BUCKET_LABELS, deepBucket, maxBucket, type BonusMode } from "@/lib/number-max";
 import type { MaxStats } from "@/lib/number-max-plays";
 import type { NumberStats } from "@/lib/number-plays";
 import { ordinal } from "@/lib/scoring";
@@ -154,21 +154,31 @@ export function NumberCompare({
 }
 
 
-/** Hit the Number's bonus round: percentile, average share of the max, maxed-out rate, and a chart by percent. */
-export function MaxCompare({ stats, percent, isToday }: { stats: MaxStats; percent: number; isToday: boolean }) {
-  const labels = ["💯", "90s", "80s", "70s", "60s", "50s", "<50"];
-  const titles = ["Maxed out", "90–99%", "80–89%", "70–79%", "60–69%", "50–59%", "Under 50%"];
+/** Hit the Number's bonus rounds: percentile, average, perfect rate, and a chart (Max by percent, Deep Cuts by how far over). */
+export function MaxCompare({
+  stats,
+  score,
+  mode,
+  isToday,
+}: {
+  stats: MaxStats;
+  /** Max: percent of the max. Deep Cuts: how far over the deepest. */
+  score: number;
+  mode: BonusMode;
+  isToday: boolean;
+}) {
+  const labels = BUCKET_LABELS[mode];
   return (
     <div className={styles.compare}>
       <PercentileLine stats={stats} isToday={isToday} />
       <dl className={styles.facts}>
         <div>
-          <dt>Average</dt>
-          <dd>{stats.averagePercent === null ? "—" : `${stats.averagePercent}%`}</dd>
+          <dt>{mode === "max" ? "Average" : "Avg over"}</dt>
+          <dd>{stats.average === null ? "—" : mode === "max" ? `${stats.average}%` : `+${fmt(stats.average)}`}</dd>
         </div>
         <div>
-          <dt>Maxed out</dt>
-          <dd>{stats.maxedPercent}%</dd>
+          <dt>{mode === "max" ? "Maxed out" : "Deepest"}</dt>
+          <dd>{stats.perfectPercent}%</dd>
         </div>
         <div>
           <dt>Played</dt>
@@ -177,10 +187,10 @@ export function MaxCompare({ stats, percent, isToday }: { stats: MaxStats; perce
       </dl>
       <DistributionChart
         counts={stats.distribution}
-        mine={maxBucket(percent)}
-        label="How close everyone got to the max"
-        bucketLabel={(i) => labels[i]}
-        bucketTitle={(i) => titles[i]}
+        mine={mode === "max" ? maxBucket(score) : deepBucket(score)}
+        label={mode === "max" ? "How close everyone got to the max" : "How deep everyone got"}
+        bucketLabel={(i) => labels.short[i]}
+        bucketTitle={(i) => labels.long[i]}
         wideLabels
       />
     </div>

@@ -29,7 +29,8 @@ export type GameTable =
   | "player_golf_plays"
   | "number_rounds"
   | "number_plays"
-  | "number_max_plays";
+  | "number_max_plays"
+  | "number_deep_plays";
 export const table = (sport: Sport, name: GameTable) => (sport === "nba" ? `nba_${name}` : name);
 
 /** A seed or storage key in a sport's namespace: unchanged for baseball, "nba:" in front for NBA. */
