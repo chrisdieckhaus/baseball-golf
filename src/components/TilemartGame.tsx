@@ -375,13 +375,13 @@ export default function TilemartGame({ today }: { today: string }) {
                 <p>{isWord ? `${up(word)}: ${scoreMath(word, spent)}.` : "No word, so no points."}</p>
                 {best.mine && best.mine.total > total && (
                   <p>
-                    <b>Best with your letters:</b> {up(best.mine.word)} ({scoreMath(best.mine.word, spent)}).
+                    <b>Best with your letters:</b> {up(best.mine.word)} ({best.mine.total}).
                   </p>
                 )}
                 {total < best.all.total && (
                   <p>
                     <b>If you&apos;d known the whole belt:</b> buy {up(best.all.letters.join(" "))} and spell{" "}
-                    {up(best.all.word)} ({scoreMath(best.all.word, best.all.cost)}).
+                    {up(best.all.word)} ({best.all.total}).
                   </p>
                 )}
                 <ShareButton
