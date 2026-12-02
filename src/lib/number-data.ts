@@ -24,7 +24,7 @@ import {
 } from "./number";
 import { getOrCreateStoredNumberRound, newNumberRound } from "./number-rounds";
 import { fitsSlot, generateNumberSlots, slotLabel, slotPlayers } from "./number-slots";
-import { bestThree, scoreMax, type MaxPickInput, type MaxState } from "./number-max";
+import { bestThree, scoreMax, type BonusMode, type MaxPickInput, type MaxState } from "./number-max";
 import { hashString, isValidDate, mulberry32, todayET } from "./round";
 import { namespaced, type Sport } from "./sport";
 import type { PlayerIndexEntry } from "./types";
@@ -178,7 +178,7 @@ export function numberState(round: NumberRound, picks: PickInput[]): NumberState
   };
 }
 
-// ---- The bonus round ("Max it out") ----
+// ---- The bonus rounds ("Max it out" and "Deep Cuts") ----
 
 /** Every non-zero career total in a stat, biggest first, for all-time ranks. */
 const sortedCache = new Map<string, number[]>();
@@ -227,13 +227,13 @@ function rankedPick(round: NumberRound, id: string, slot: number): NumberPick {
 
 const maxCache = new Map<string, { total: number; picks: NumberPick[] }>();
 
-/** The best three for a round's slots, as picks in slot order. */
-export function bestMax(round: NumberRound): { total: number; picks: NumberPick[] } {
+/** The best three for a round's slots (biggest for Max, smallest for Deep Cuts), as picks in slot order. */
+export function bestMax(round: NumberRound, mode: BonusMode = "max"): { total: number; picks: NumberPick[] } {
   const rules = round.slots ?? [];
-  const key = `${round.sport}:${round.statKey}:${JSON.stringify(rules.map(({ kind, key }) => [kind, key]))}`;
+  const key = `${mode}:${round.sport}:${round.statKey}:${JSON.stringify(rules.map(({ kind, key }) => [kind, key]))}`;
   const cached = maxCache.get(key);
   if (cached) return cached;
-  const best = bestThree(slotPlayers(round.statKey, rules, round.sport));
+  const best = bestThree(slotPlayers(round.statKey, rules, round.sport), mode);
   const result = {
     total: best.total,
     picks: best.picks.map((p, i) =>
@@ -244,17 +244,22 @@ export function bestMax(round: NumberRound): { total: number; picks: NumberPick[
   return result;
 }
 
-/** The bonus round's state for a list of picks, with the best three once all three are in. */
-export function maxState(round: NumberRound, picks: MaxPickInput[]): MaxState {
+/** A bonus round's state for a list of picks, with the best three once all three are in. */
+export function maxState(round: NumberRound, picks: MaxPickInput[], mode: BonusMode = "max"): MaxState {
   const full = picks.map((p) => rankedPick(round, p.id, p.slot));
-  return scoreMax(full, full.length === NUMBER_PICKS ? bestMax(round) : null);
+  return scoreMax(full, full.length === NUMBER_PICKS ? bestMax(round, mode) : null, mode);
 }
 
-/** Checks the bonus round's picks: known players, one per slot, no repeats, each fits; saved picks come first. */
+/**
+ * Checks a bonus round's picks: known players, one per slot, no repeats, each
+ * fits; saved picks come first. Deep Cuts also turns away a player with none of
+ * the stat (the round's whole point is the smallest total that isn't 0).
+ */
 export function validateMaxPicks(
   round: NumberRound,
   picks: unknown,
   saved: MaxPickInput[],
+  mode: BonusMode = "max",
 ): { picks: MaxPickInput[] } | { error: string } {
   if (!round.slots) return { error: "This round has no bonus round" };
   if (!Array.isArray(picks) || picks.length === 0 || picks.length > NUMBER_PICKS) {
@@ -271,6 +276,9 @@ export function validateMaxPicks(
     if (out.some((o) => o.id === id)) return { error: "He's already picked" };
     if (out.some((o) => o.slot === slot)) return { error: "That slot is already filled" };
     if (!fitsRoundSlot(round, id, slot)) return { error: `He doesn't fit "${round.slots[slot].label}"` };
+    if (mode === "deep" && !careerTotal(round.statKey, id, round.sport)) {
+      return { error: `He has 0 career ${round.short}. Pick someone with at least 1.` };
+    }
     out.push({ id, slot });
   }
   if (out.length < saved.length || saved.some((s, i) => s.id !== out[i].id || s.slot !== out[i].slot)) {
