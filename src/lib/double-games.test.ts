@@ -109,14 +109,15 @@ describe.skipIf(!url)("Double Play games (Postgres)", () => {
     expect((await getDoubleGame(db, code, A))!.inning).toBe(2);
   });
 
-  it("ends with no match after ten innings", async () => {
+  it("ends with no match after nine innings", async () => {
     const code = await started();
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < 9; i++) {
       await pickDouble(db, code, A, fits[2 * i]);
       await pickDouble(db, code, B, fits[2 * i + 1]);
     }
     const view = await getDoubleGame(db, code, A);
-    expect(view).toMatchObject({ status: "no_match", inning: 10 });
-    expect(view!.innings).toHaveLength(10);
+    expect(view).toMatchObject({ status: "no_match", inning: 9 });
+    expect(view!.innings).toHaveLength(9);
+    await expect(pickDouble(db, code, A, fits[18])).rejects.toThrow(/over/);
   });
 });

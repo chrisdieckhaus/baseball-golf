@@ -21,7 +21,9 @@ describe("Double Play rules", () => {
   it("ends on a match, moves on otherwise, and stops at the cap", () => {
     expect(resolveInning(3, "jeterde01", "jeterde01")).toEqual({ status: "matched", inning: 3 });
     expect(resolveInning(3, "jeterde01", "troutmi01")).toEqual({ status: "active", inning: 4 });
-    expect(resolveInning(10, "jeterde01", "troutmi01")).toEqual({ status: "no_match", inning: 10 });
+    expect(resolveInning(8, "jeterde01", "troutmi01")).toEqual({ status: "active", inning: 9 });
+    expect(resolveInning(9, "jeterde01", "troutmi01")).toEqual({ status: "no_match", inning: 9 });
+    expect(resolveInning(9, "jeterde01", "jeterde01")).toEqual({ status: "matched", inning: 9 });
   });
 
   it("collects every name from both sides", () => {

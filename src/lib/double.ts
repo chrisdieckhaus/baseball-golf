@@ -7,8 +7,8 @@
 // the API sends it, and the share text. No data imports and no "server-only".
 import type { SlotKind } from "./number";
 
-/** A game ends with no match after this many innings. */
-export const DOUBLE_MAX_INNINGS = 10;
+/** A game ends with no match after this many innings: a full nine. */
+export const DOUBLE_MAX_INNINGS = 9;
 
 /** How often an open game page asks the server for news, in milliseconds. */
 export const DOUBLE_POLL_MS = 4000;
