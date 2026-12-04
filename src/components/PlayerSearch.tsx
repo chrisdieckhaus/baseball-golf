@@ -66,6 +66,8 @@ interface Props {
   submitLabel?: string;
   /** What a player already used this round says in the list. */
   usedLabel?: string;
+  /** Why some other player can't be picked right now (shown in the list), or null if he can. */
+  blockedLabel?: (player: PlayerIndexEntry) => string | null;
 }
 
 export default function PlayerSearch({
@@ -75,6 +77,7 @@ export default function PlayerSearch({
   onSubmit,
   submitLabel = "Guess",
   usedLabel = "Already used this round",
+  blockedLabel,
 }: Props) {
   const [players, setPlayers] = useState<Indexed[] | null>(null);
   const [loadError, setLoadError] = useState(false);
@@ -91,8 +94,10 @@ export default function PlayerSearch({
 
   const results = useMemo(() => (players && !selected ? search(players, query) : []), [players, query, selected]);
 
+  const unavailable = (p: PlayerIndexEntry): string | null => (usedIds.has(p.id) ? usedLabel : (blockedLabel?.(p) ?? null));
+
   function choose(p: PlayerIndexEntry) {
-    if (usedIds.has(p.id)) return;
+    if (unavailable(p)) return;
     setSelected(p);
     setQuery(p.n);
     setOpen(false);
@@ -157,7 +162,8 @@ export default function PlayerSearch({
           {showList && (
             <ul id={listId} role="listbox" className={styles.listbox}>
               {results.map((p, i) => {
-                const used = usedIds.has(p.id);
+                const why = unavailable(p);
+                const used = why !== null;
                 return (
                   <li
                     key={p.id}
@@ -173,7 +179,7 @@ export default function PlayerSearch({
                   >
                     <span className={styles.optName}>{p.n}</span>
                     <span className={styles.optMeta}>
-                      {used ? usedLabel : [p.p, p.y].filter(Boolean).join(" · ")}
+                      {why ?? [p.p, p.y].filter(Boolean).join(" · ")}
                     </span>
                   </li>
                 );

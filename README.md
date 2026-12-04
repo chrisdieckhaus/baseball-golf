@@ -106,6 +106,18 @@ A daily word game, parked here while it's playtested. It isn't a sports game, so
 - **Word lists:** `public/tilemart/common.txt` (SCOWL sizes 10–35) and `words.txt` (sizes 40–60, also accepted), from [SCOWL](http://wordlist.aspell.net/) via the `wordlist-english` npm package. Rebuild with `scripts/build_tilemart_words.mjs`; SCOWL's copyright notice ships beside them.
 - **Code:** `src/lib/tilemart.ts` (belt, scoring, best play, share text), `src/components/TilemartGame.tsx`, `src/app/tilemart/`.
 
+## Double Play (`/double`, playtest)
+A two-player game for friends. Each inning you both name an MLB player at the same time, and the goal is to name the same player in as few innings as you can, without talking it over. It's unlisted while it's playtested (not in the nav, home page or sitemap, and `noindex`). Baseball only.
+
+- **Starting:** `/double` shows today's category; enter a name and start a game, then send the invite link (`/double/<code>`, six letters and digits with no look-alikes). The first person to open it and enter a name joins. A finished game offers a **Rematch**, which starts a new game against the same friend with no invite needed.
+- **Category:** only inning 1 has to fit it. One a day (Eastern), the same for every game started that day, drawn from `double:<date>`: a team (35%), a decade from the 1930s on (25%), an award (Hall of Famer, MVP, Cy Young, Rookie of the Year, Gold Glove; 25%) or a position people name (catcher, second base, shortstop; 15%). It reuses Hit the Number's slot rules and data, so any appearance counts and teams are franchises. A category needs at least 40 All-Stars or Hall of Famers who fit (`MIN_FAMOUS`), so inning 1 isn't over before it starts.
+- **Picks:** one per person per inning, locked once made. The other player sees only "Locked in" until both picks are in; the API never sends an open inning's other pick. Nobody can name a player either of you named in an earlier inning. The same player in one inning is the match.
+- **End:** "Matched in N", or "No match" after 9 innings, a full game (`DOUBLE_MAX_INNINGS`).
+- **Share text:** the category, one square per inning (🟨 the match, ⬛ a miss) and the link, never the names.
+- **Async:** no accounts. Players are the `bg_player` cookie and a display name kept with the game. An open game page polls every 4 seconds while the tab is visible; `/double` lists your games, the ones waiting on you first. There are no "your turn" notifications yet.
+- **Database:** `double_games` (one row per game, keyed by code, with the category, both players and names, status and current inning) and `double_picks` (one row per person per inning). Every pick runs in a transaction that locks the game's row, so two picks landing together resolve the inning once. Without a database the pages say so.
+- **Code:** `src/lib/double.ts` (rules, shapes, share text; browser-safe), `src/lib/double-category.ts`, `src/lib/double-games.ts`, `src/app/api/double/`, `src/components/DoubleLobby.tsx`, `src/components/DoubleGame.tsx`, `src/app/double/`.
+
 ## NBA versions (prototype, off by default)
 Every game has an NBA version under `/nba`: Basketball Golf (`/nba/golf`, with Player mode at `/nba/golf/player`) and Hit the Number (`/nba/number`), each with its archive.
 

@@ -209,8 +209,45 @@ CREATE TABLE IF NOT EXISTS ${p}${name} (
 CREATE INDEX IF NOT EXISTS ${p}${name}_round_idx ON ${p}${name} (round_date) WHERE done;
 `;
 
+// Double Play (/double): two friends name a player each inning until they match.
+// Baseball only. A game is keyed by its short invite code.
+const DOUBLE_SCHEMA = `
+-- category: the inning-1 rule, { kind, key } like Hit the Number's slots.
+-- status: waiting (no guest yet), active, matched or no_match.
+-- inning: the inning being played (1-based); it stays on the last inning once the game is over.
+CREATE TABLE IF NOT EXISTS double_games (
+  code         text PRIMARY KEY,
+  category     jsonb NOT NULL,
+  category_date date NOT NULL,
+  host_id      uuid NOT NULL REFERENCES players (id) ON DELETE CASCADE,
+  host_name    text NOT NULL,
+  guest_id     uuid REFERENCES players (id) ON DELETE SET NULL,
+  guest_name   text,
+  status       text NOT NULL DEFAULT 'waiting',
+  inning       smallint NOT NULL DEFAULT 1,
+  created_at   timestamptz NOT NULL DEFAULT now(),
+  updated_at   timestamptz NOT NULL DEFAULT now(),
+  finished_at  timestamptz
+);
+CREATE INDEX IF NOT EXISTS double_games_host_idx ON double_games (host_id, updated_at DESC);
+CREATE INDEX IF NOT EXISTS double_games_guest_idx ON double_games (guest_id, updated_at DESC) WHERE guest_id IS NOT NULL;
+
+-- One pick per person per inning. A pick is never shown to the other player
+-- until both picks for that inning are in.
+CREATE TABLE IF NOT EXISTS double_picks (
+  game_code    text NOT NULL REFERENCES double_games (code) ON DELETE CASCADE,
+  inning       smallint NOT NULL,
+  player_id    uuid NOT NULL REFERENCES players (id) ON DELETE CASCADE,
+  pick_id      text NOT NULL,
+  pick_name    text NOT NULL,
+  created_at   timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (game_code, inning, player_id)
+);
+`;
+
 const SCHEMA =
   PLAYERS_SCHEMA +
+  DOUBLE_SCHEMA +
   gameSchema("") +
   gameSchema("nba_") +
   numberSchema("") +
