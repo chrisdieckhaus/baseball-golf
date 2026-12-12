@@ -9,7 +9,7 @@ import {
   findSlotBullseyes,
   generateNumberRound,
   numberStats,
-  targetsFor,
+  drawTarget,
   NUMBER_LAUNCH_DATE,
   NUMBER_PICKS,
   publicNumberRound,
@@ -88,8 +88,7 @@ export function getPracticeRound(seed: string, sport: Sport = "mlb"): NumberRoun
   const rand = mulberry32(hashString(namespaced(sport, `number:practice:${seed}`)));
   const stats = numberStats(sport);
   const stat = stats[Math.floor(rand() * stats.length)];
-  const targets = targetsFor(stat);
-  const target = targets[Math.floor(rand() * targets.length)];
+  const target = drawTarget(stat, rand);
   const slots = generateNumberSlots(`practice:${seed}`, stat.key, target, sport);
   const round = publicNumberRound(todayET(), { statKey: stat.key, target, slots }, (r) => slotLabel(r, sport), sport);
   return { ...round, practice: seed };

@@ -41,8 +41,9 @@ export interface NumberStat {
 }
 
 /**
- * The stats and their target ranges. Targets go low enough to be funny (three
- * guys who hit 100 homers between them) and high enough to need stars. Keep a
+ * The stats and their target ranges. Targets follow a bell curve over the range
+ * (drawTarget), so the low ends (three guys who hit 100 homers between them) and
+ * the high ends (stars only) are rare. Keep a
  * stat here even if it's dropped from new rounds: stored rounds refer to it.
  */
 export const NUMBER_STATS: NumberStat[] = [
@@ -82,6 +83,53 @@ export const numberStat = (key: string, sport: Sport = "mlb"): NumberStat | unde
 export function targetsFor(stat: NumberStat): number[] {
   const out: number[] = [];
   for (let t = stat.low; t <= stat.high; t += stat.step) out.push(t);
+  return out;
+}
+
+/**
+ * Targets follow a bell curve over the range: a normal curve centred on the
+ * middle with a standard deviation of this share of the range. At 1/5 the ends
+ * come up about 1/23 as often as the middle, and about 70% of targets land in
+ * the middle 40% of the range.
+ */
+export const TARGET_SPREAD = 1 / 5;
+
+/** A target's relative chance (1 at the middle of the range). */
+export function targetWeight(stat: NumberStat, target: number): number {
+  const mid = (stat.low + stat.high) / 2;
+  const sd = (stat.high - stat.low) * TARGET_SPREAD;
+  return sd > 0 ? Math.exp(-0.5 * ((target - mid) / sd) ** 2) : 1;
+}
+
+/** One target from the bell curve. */
+export function drawTarget(stat: NumberStat, rand: () => number): number {
+  const targets = targetsFor(stat);
+  const weights = targets.map((t) => targetWeight(stat, t));
+  let r = rand() * weights.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < targets.length; i++) {
+    r -= weights[i];
+    if (r < 0) return targets[i];
+  }
+  return targets[targets.length - 1];
+}
+
+/** A stat's target doesn't repeat any of its previous this-many rounds (one round per ten-day cycle). */
+export const TARGET_NO_REPEAT = 6;
+
+/**
+ * A stat's target in each of its first n+1 cycles. Each cycle draws from the bell
+ * curve, redrawing while the target matches one of the stat's last TARGET_NO_REPEAT.
+ */
+function statTargets(stat: NumberStat, seed: string, cycle: number): number[] {
+  const out: number[] = [];
+  const avoid = Math.min(TARGET_NO_REPEAT, targetsFor(stat).length - 1);
+  for (let c = 0; c <= cycle; c++) {
+    const rand = mulberry32(hashString(`${seed}:${c}`));
+    const recent = out.slice(Math.max(0, out.length - avoid));
+    let t = drawTarget(stat, rand);
+    while (recent.includes(t)) t = drawTarget(stat, rand);
+    out.push(t);
+  }
   return out;
 }
 
@@ -143,9 +191,9 @@ const dayIndex = (date: string) => numberRoundNumber(date) - 1;
 
 /**
  * The round for a date. Stats run in shuffled cycles of ten days (each stat once
- * per cycle, never the same stat two days running). Each stat steps through its
- * own fixed shuffle of every target in its range, so a stat and target come back
- * only after all of that stat's targets have been used: at least 40 cycles, more than a year.
+ * per cycle, never the same stat two days running). Each stat's target is drawn
+ * from a bell curve over its range (drawTarget), never repeating its last
+ * TARGET_NO_REPEAT targets. Stored rounds never change, so this only shapes new ones.
  */
 export function generateNumberRound(date: string, sport: Sport = "mlb"): StoredNumberRound {
   const idx = Math.max(dayIndex(date), 0);
@@ -155,9 +203,7 @@ export function generateNumberRound(date: string, sport: Sport = "mlb"): StoredN
   const keys = stats.map((s) => s.key);
   // Baseball's seeds are unchanged; NBA's start with "nba:".
   const statKey = chainedShuffle(keys, (c) => namespaced(sport, `number:stats:${c}`), cycle)[idx % n];
-  // The same order every lap, so a target comes back one lap (more than a year) later.
-  const targets = shuffled(targetsFor(numberStat(statKey, sport)!), namespaced(sport, `number:${statKey}`));
-  const target = targets[cycle % targets.length];
+  const target = statTargets(numberStat(statKey, sport)!, namespaced(sport, `number:target:${statKey}`), cycle)[cycle];
   return { statKey, target };
 }
 

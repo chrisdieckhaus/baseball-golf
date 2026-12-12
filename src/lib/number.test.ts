@@ -3,6 +3,7 @@ import raw from "@/data/number.json";
 import index from "../../public/players.json";
 import {
   buildNumberShareText,
+  drawTarget,
   findBullseyes,
   findSlotBullseyes,
   generateNumberRound,
@@ -14,7 +15,9 @@ import {
   numberStat,
   publicNumberRound,
   scorePicks,
+  TARGET_NO_REPEAT,
   targetsFor,
+  targetWeight,
   validatePicks,
 } from "./number";
 
@@ -45,14 +48,42 @@ describe("Hit the Number rounds", () => {
     for (let i = 1; i < keys.length; i++) expect(keys[i]).not.toBe(keys[i - 1]);
   });
 
-  it("doesn't repeat a stat and target within a year", () => {
+  it("doesn't repeat a stat's target within its last TARGET_NO_REPEAT rounds", () => {
     const seen = new Map<string, number>();
     for (let i = 0; i < 3650; i++) {
       const r = generateNumberRound(dateAt(i));
       const k = `${r.statKey}:${r.target}`;
-      if (seen.has(k)) expect(i - seen.get(k)!).toBeGreaterThan(365);
-      seen.set(k, i);
+      const cycle = Math.floor(i / NUMBER_STATS.length);
+      if (seen.has(k)) expect(cycle - seen.get(k)!).toBeGreaterThan(TARGET_NO_REPEAT);
+      seen.set(k, cycle);
     }
+  });
+
+  it("draws targets from a bell curve: mostly the middle of the range, rarely the ends", () => {
+    const n = 3650;
+    let middle = 0;
+    let lowEnd = 0;
+    let highEnd = 0;
+    for (let i = 0; i < n; i++) {
+      const r = generateNumberRound(dateAt(i));
+      const s = numberStat(r.statKey)!;
+      const x = (r.target - s.low) / (s.high - s.low);
+      if (x >= 0.3 && x <= 0.7) middle++;
+      if (x < 0.1) lowEnd++;
+      if (x > 0.9) highEnd++;
+    }
+    expect(middle / n).toBeGreaterThan(0.6);
+    expect(lowEnd / n).toBeLessThan(0.05);
+    expect(highEnd / n).toBeLessThan(0.05);
+  });
+
+  it("weights a target by how close it is to the middle of the range", () => {
+    const hr = numberStat("HR")!;
+    expect(targetWeight(hr, 650)).toBe(1);
+    expect(targetWeight(hr, 100)).toBeCloseTo(targetWeight(hr, 1200));
+    expect(targetWeight(hr, 100)).toBeLessThan(0.05);
+    const rand = () => 0.5;
+    expect(drawTarget(hr, rand)).toBe(650);
   });
 
   it("has career totals for every stat, only for known players", () => {
