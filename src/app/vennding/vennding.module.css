@@ -1,0 +1,347 @@
+/*
+ * Vennding Machine has its own look, separate from Daily Dugout's ballpark
+ * theme: a red vending machine against a sky-blue wall. The Venn diagram is
+ * behind the glass and the words come out in the tray.
+ */
+
+.root {
+  --vm-wall: #bfe3ff;
+  --vm-ink: #141a3c;
+  --vm-red: #cf3526;
+  --vm-red-dark: #a42518;
+  --vm-glass: #141a3c;
+  --vm-pink: #ff86ba;
+  --vm-yellow: #ffd91f;
+  --vm-word: #fff;
+  --vm-word-ink: #141a3c;
+
+  min-height: 100vh;
+  background: var(--vm-wall);
+  color: var(--vm-ink);
+}
+
+@media (prefers-color-scheme: dark) {
+  .root {
+    --vm-wall: #1d2a5c;
+    --vm-ink: #eef3ff;
+    --vm-red: #b92d20;
+    --vm-red-dark: #8a1e13;
+    --vm-glass: #0d1230;
+  }
+}
+
+/* The shared site background sits behind this page; cover it. */
+:global(html):has(.root),
+:global(body):has(.root) {
+  background: #bfe3ff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :global(html):has(.root),
+  :global(body):has(.root) {
+    background: #1d2a5c;
+  }
+}
+
+.main {
+  max-width: 620px;
+  margin: 0 auto;
+  padding: 14px 8px 48px;
+}
+
+.machine {
+  position: relative;
+  padding: 16px 10px 18px;
+  border-radius: 22px 22px 10px 10px;
+  background: var(--vm-red);
+  color: #fff;
+  box-shadow: inset 0 -10px 0 var(--vm-red-dark);
+  margin-bottom: 30px;
+}
+
+/* Feet. */
+.machine::after {
+  content: "";
+  position: absolute;
+  left: 28px;
+  right: 28px;
+  top: 100%;
+  height: 12px;
+  background: linear-gradient(90deg, #141a3c 0 44px, transparent 44px calc(100% - 44px), #141a3c calc(100% - 44px));
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 14px;
+  padding: 0 6px 12px;
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(1.75rem, 8vw, 2.6rem);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+
+.meta {
+  font-size: 0.95rem;
+}
+
+.glass {
+  padding: 10px 0 14px;
+  border-radius: 14px;
+  background: var(--vm-glass);
+  box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.14);
+}
+
+.names {
+  display: flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 0 6px 6px;
+  font-weight: 800;
+  font-size: 1.05rem;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.names span {
+  flex: 1;
+  padding: 0 4px;
+}
+
+.venn {
+  position: relative;
+  aspect-ratio: 100 / 62;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.circles {
+  position: absolute;
+  inset: 0;
+  isolation: isolate; /* so the circles blend with each other, not the glass */
+}
+
+.circles i {
+  position: absolute;
+  top: 0;
+  width: 61%;
+  height: 100%;
+  border-radius: 50%;
+  mix-blend-mode: multiply;
+}
+
+.circles i:first-child {
+  left: 1.5%;
+  background: var(--vm-pink);
+}
+
+.circles i:last-child {
+  right: 1.5%;
+  background: var(--vm-yellow);
+}
+
+.spot {
+  position: absolute;
+  top: 3%;
+  bottom: 3%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border-radius: 18px;
+}
+
+.left {
+  left: 1.5%;
+  width: 36%;
+  padding-left: 3%;
+}
+
+.both {
+  left: 37.5%;
+  width: 25%;
+}
+
+.right {
+  right: 1.5%;
+  width: 36%;
+  padding-right: 3%;
+}
+
+.hint {
+  margin: 12px 6px 0;
+  text-align: center;
+}
+
+.armed .spot {
+  cursor: pointer;
+  box-shadow: inset 0 0 0 2px rgba(20, 26, 60, 0.45);
+}
+
+.spot.over {
+  box-shadow: inset 0 0 0 4px var(--vm-word-ink);
+}
+
+.word {
+  position: relative;
+  min-height: 34px;
+  max-width: 100%;
+  padding: 5px 9px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--vm-word);
+  color: var(--vm-word-ink);
+  box-shadow: 0 2px 0 rgba(20, 26, 60, 0.35);
+  font: 700 clamp(0.85rem, 3.7vw, 1.08rem) / 1.05 var(--font-body);
+  cursor: pointer;
+  touch-action: none; /* so a drag doesn't scroll the page */
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.both .word {
+  padding-inline: 5px;
+}
+
+.word:disabled {
+  cursor: default;
+}
+
+.selected {
+  background: var(--vm-word-ink);
+  color: #fff;
+  box-shadow: 0 0 0 2px #fff;
+}
+
+.dragging {
+  z-index: 5;
+  pointer-events: none; /* so the spot underneath can be found */
+  box-shadow: 0 8px 14px rgba(20, 26, 60, 0.45);
+}
+
+.coins {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.coin,
+.spent {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+}
+
+.coin {
+  background: #ffd24a;
+  box-shadow: inset 0 0 0 3px #e0a91c;
+}
+
+.spent {
+  background: var(--vm-red-dark);
+}
+
+.status {
+  min-height: 1.5em;
+  margin: 8px 6px;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.tray {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 68px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--vm-glass);
+  box-shadow: inset 0 6px 0 rgba(0, 0, 0, 0.4);
+}
+
+.tray .word {
+  min-height: 44px;
+  padding-inline: 14px;
+  font-size: 1.08rem;
+}
+
+.row,
+.more {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.btn {
+  min-height: 46px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 23px;
+  background: var(--vm-red-dark);
+  color: #fff;
+  font: 700 1rem var(--font-body);
+  cursor: pointer;
+}
+
+.primary {
+  background: #fff;
+  color: #141a3c;
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.guesses {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 14px 0 6px;
+  padding: 0;
+  list-style: none;
+}
+
+.guesses button {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1.5px solid rgba(255, 255, 255, 0.55);
+  border-radius: 10px;
+  background: none;
+  color: #fff;
+  font: 500 0.95rem var(--font-body);
+  cursor: pointer;
+}
+
+.guesses button:disabled {
+  cursor: default;
+}
+
+.word:focus-visible,
+.btn:focus-visible,
+.spot:focus-visible,
+.guesses button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
+.how {
+  margin: 22px 8px 0;
+  font-size: 0.95rem;
+  line-height: 1.55;
+}

@@ -32,8 +32,8 @@ function sportSwitchPath(path: string, to: Sport): string {
  */
 export default function GameNav({ nbaEnabled = false }: { nbaEnabled?: boolean }) {
   const pathname = usePathname();
-  // Tilemart (a word game in playtest) has its own look and no sports nav.
-  if (pathname === "/tilemart" || pathname.startsWith("/tilemart/")) return null;
+  // The word games in playtest have their own look and no sports nav.
+  if (["/tilemart", "/vennding"].some((p) => pathname === p || pathname.startsWith(`${p}/`))) return null;
   const { sport, path } = parsePath(pathname);
   const base = basePath(sport);
   // Each game's archive counts as that game. The homepage highlights none.
