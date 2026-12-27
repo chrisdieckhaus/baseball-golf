@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPoi
 import ShareButton from "@/components/ShareButton";
 import {
   grade,
-  MAX_GUESSES,
   solution,
   venndingNumber,
   venndingShareText,
@@ -21,11 +20,13 @@ interface Saved {
   guesses: { placed: Placement; right: number }[];
   /** Asked to see how many words go in each spot. */
   hint: boolean;
+  /** Asked for the answer. */
+  gaveUp: boolean;
   /** After solving: has seen the categories. */
   revealed: boolean;
 }
 
-const fresh = (): Saved => ({ placed: {}, guesses: [], hint: false, revealed: false });
+const fresh = (): Saved => ({ placed: {}, guesses: [], hint: false, gaveUp: false, revealed: false });
 const storageKey = (date: string) => `vennding:v1:${date}`;
 
 function load(date: string): Saved {
@@ -91,18 +92,16 @@ export default function VenndingGame({ today, daily, warmUps }: Props) {
     [warmUp, today],
   );
 
-  const { placed, guesses, hint, revealed } = state;
+  const { placed, guesses, hint, gaveUp, revealed } = state;
   const won = guesses.at(-1)?.right === WORDS_PER_PUZZLE;
-  const lost = !won && guesses.length >= MAX_GUESSES;
-  const done = won || lost;
-  const left = MAX_GUESSES - guesses.length;
-  const { flipped } = grade(puzzle, lost ? guesses[guesses.length - 1].placed : placed);
-  // Out of guesses: show the answer, the same way round as their last guess.
-  const shown: Placement = lost ? solution(puzzle, flipped) : placed;
+  const done = won || gaveUp;
+  const { flipped } = grade(puzzle, placed);
+  // Gave up: show the answer, the same way round as they had it.
+  const shown: Placement = gaveUp ? solution(puzzle, flipped) : placed;
   const waiting = puzzle.words.filter((w) => !shown[w.text]);
   // The hint never says left or right: the circles work either way round.
   const count = (circle: Circle) => puzzle.words.filter((w) => w.circle === circle).length;
-  const showNames = lost || (won && revealed);
+  const showNames = gaveUp || (won && revealed);
   const names = flipped ? [puzzle.b, puzzle.a] : [puzzle.a, puzzle.b];
 
   function put(word: string, to: Spot | "tray") {
@@ -189,16 +188,21 @@ export default function VenndingGame({ today, daily, warmUps }: Props) {
 
   const status = won
     ? revealed
-      ? `Solved in ${guesses.length}!`
+      ? `Solved in ${guesses.length} ${guesses.length === 1 ? "check" : "checks"}!`
       : "All correct! Can you name both circles?"
-    : lost
-      ? "Out of coins. Here's the answer."
-      : msg || (selected ? `Now tap where ${selected} goes.` : `${left} ${left === 1 ? "coin" : "coins"} left. Each check costs one.`);
+    : gaveUp
+      ? "Here's the answer."
+      : msg ||
+        (selected
+          ? `Now tap where ${selected} goes.`
+          : waiting.length
+            ? "Put every word in a circle or the overlap."
+            : "All placed. Ready to check?");
 
   return (
     <div className={styles.root}>
       <main className={styles.main}>
-        <div className={styles.machine}>
+        <div>
           <header className={styles.header}>
             <h1 className={styles.title}>Vennding Machine</h1>
             <span className={styles.meta}>
@@ -213,7 +217,7 @@ export default function VenndingGame({ today, daily, warmUps }: Props) {
             </span>
           </header>
 
-          <section className={`${styles.glass} ${selected ? styles.armed : ""}`} aria-label="Venn diagram">
+          <section className={selected ? styles.armed : undefined} aria-label="Venn diagram">
             <div className={styles.names}>
               <span>{showNames ? names[0] : "?"}</span>
               <span>{showNames ? names[1] : "?"}</span>
@@ -254,11 +258,6 @@ export default function VenndingGame({ today, daily, warmUps }: Props) {
               {Math.min(count("a"), count("b"))} in the other.
             </p>
           )}
-          <div className={styles.coins} role="img" aria-label={`${left} of ${MAX_GUESSES} coins left`}>
-            {Array.from({ length: MAX_GUESSES }, (_, i) => (
-              <span key={i} className={i < left ? styles.coin : styles.spent} />
-            ))}
-          </div>
           <p className={styles.status} aria-live="polite">
             {loaded ? status : ""}
           </p>
@@ -271,7 +270,7 @@ export default function VenndingGame({ today, daily, warmUps }: Props) {
               role="group"
               onClick={() => selected && !skipClick.current && put(selected, "tray")}
             >
-              {loaded && (waiting.length ? waiting.map((w) => chip(w.text)) : <span>All placed. Ready to check?</span>)}
+              {loaded && waiting.map((w) => chip(w.text))}
             </div>
           )}
 
@@ -287,6 +286,11 @@ export default function VenndingGame({ today, daily, warmUps }: Props) {
                 {!hint && (
                   <button type="button" className={styles.btn} onClick={() => update({ ...state, hint: true })}>
                     Hint
+                  </button>
+                )}
+                {guesses.length > 0 && (
+                  <button type="button" className={styles.btn} onClick={() => { update({ ...state, gaveUp: true }); setSelected(null); setMsg(""); }}>
+                    Show answer
                   </button>
                 )}
               </>
@@ -348,8 +352,8 @@ export default function VenndingGame({ today, daily, warmUps }: Props) {
         <p className={styles.how}>
           <b>How to play.</b> Each circle hides a category. Drag every word into the left circle, the right circle, or the{" "}
           <b>overlap if it fits both</b> (or tap a word, then tap a spot). Each check tells you <b>how many</b> are right, not
-          which, and you have {MAX_GUESSES}. It doesn&apos;t matter which circle is which. The hint says how many words go in
-          the overlap and in each circle. A new puzzle drops at midnight Eastern.
+          which. Check as often as you like, but fewer is better. It doesn&apos;t matter which circle is which. The hint says how many words go in
+          the overlap and in each circle. A new puzzle comes out at midnight Eastern.
         </p>
       </main>
     </div>

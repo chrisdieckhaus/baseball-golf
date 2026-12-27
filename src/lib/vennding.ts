@@ -1,7 +1,7 @@
 // Vennding Machine: a daily word puzzle (playtest). Two overlapping circles
 // each hide a category. You're given seven words and put each one in the left
 // circle, the right circle or the overlap, then check. A check only says how
-// many are right, and you get five.
+// many are right. Check as often as you like; fewer is better.
 //
 // This file is browser-safe. The daily puzzles are in vennding-puzzles.ts,
 // which stays on the server so upcoming days don't ship to the browser.
@@ -22,7 +22,8 @@ export interface VennPuzzle {
 export type Placement = Readonly<Record<string, Spot>>;
 
 export const WORDS_PER_PUZZLE = 7;
-export const MAX_GUESSES = 5;
+/** Share text shows a row per check up to this many, then just the count. */
+export const MAX_SHARE_ROWS = 6;
 /** Puzzle #1. */
 export const VENNDING_LAUNCH_DATE = "2026-12-27";
 
@@ -55,17 +56,18 @@ export function venndingNumber(date: string): number {
 }
 
 /**
- * The text a player pastes into a group chat: one row per guess, showing how
- * many were right but never which. Spoiler-free.
+ * The text a player pastes into a group chat: how many checks it took, and a
+ * row for each showing how many were right but never which. Spoiler-free.
  *
  *   Vennding Machine #1 · Dec 27, 2026
+ *   Solved in 2 checks
  *   🟠🟠🟠🟠⚪⚪⚪
  *   🟠🟠🟠🟠🟠🟠🟠
  *   https://dailydugout.com/vennding
  */
 export function venndingShareText(input: {
   date: string | null; // null for a warm-up puzzle
-  guesses: number[]; // how many were right, each guess
+  guesses: number[]; // how many were right, each check
   hint: boolean; // looked at the counts
   url: string;
 }): string {
@@ -78,6 +80,9 @@ export function venndingShareText(input: {
         timeZone: "UTC",
       })}`
     : "Vennding Machine · warm-up";
-  const rows = guesses.map((n) => "🟠".repeat(n) + "⚪".repeat(WORDS_PER_PUZZLE - n));
-  return [title, ...rows, ...(hint ? ["💡 with the hint"] : []), url].join("\n");
+  const checks = `${guesses.length} ${guesses.length === 1 ? "check" : "checks"}`;
+  const result = guesses.at(-1) === WORDS_PER_PUZZLE ? `Solved in ${checks}` : `Gave up after ${checks}`;
+  const rows =
+    guesses.length <= MAX_SHARE_ROWS ? guesses.map((n) => "🟠".repeat(n) + "⚪".repeat(WORDS_PER_PUZZLE - n)) : [];
+  return [title, result, ...rows, ...(hint ? ["💡 with the hint"] : []), url].join("\n");
 }

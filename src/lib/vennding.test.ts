@@ -48,12 +48,21 @@ describe("Vennding Machine share text", () => {
     expect(venndingNumber("2027-01-01")).toBe(6);
   });
 
-  it("shows a row per guess and no words", () => {
+  it("shows the number of checks, a row for each, and no words", () => {
     expect(venndingShareText({ date: "2026-12-27", guesses: [4, 7], hint: false, url: "u" })).toBe(
-      "Vennding Machine #1 · Dec 27, 2026\n🟠🟠🟠🟠⚪⚪⚪\n🟠🟠🟠🟠🟠🟠🟠\nu",
+      "Vennding Machine #1 · Dec 27, 2026\nSolved in 2 checks\n🟠🟠🟠🟠⚪⚪⚪\n🟠🟠🟠🟠🟠🟠🟠\nu",
     );
     expect(venndingShareText({ date: null, guesses: [7], hint: true, url: "u" })).toBe(
-      "Vennding Machine · warm-up\n🟠🟠🟠🟠🟠🟠🟠\n💡 with the hint\nu",
+      "Vennding Machine · warm-up\nSolved in 1 check\n🟠🟠🟠🟠🟠🟠🟠\n💡 with the hint\nu",
+    );
+  });
+
+  it("drops the rows after a lot of checks, and says when they gave up", () => {
+    expect(venndingShareText({ date: null, guesses: [1, 2, 3, 4, 5, 5, 7], hint: false, url: "u" })).toBe(
+      "Vennding Machine · warm-up\nSolved in 7 checks\nu",
+    );
+    expect(venndingShareText({ date: null, guesses: [], hint: false, url: "u" })).toBe(
+      "Vennding Machine · warm-up\nGave up after 0 checks\nu",
     );
   });
 });

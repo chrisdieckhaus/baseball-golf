@@ -107,12 +107,12 @@ A daily word game, parked here while it's playtested. It isn't a sports game, so
 - **Code:** `src/lib/tilemart.ts` (belt, scoring, best play, share text), `src/components/TilemartGame.tsx`, `src/app/tilemart/`.
 
 ## Vennding Machine (`/vennding`, playtest)
-A daily word puzzle. It isn't a sports game, so like Tilemart it's unlisted (not in the nav or sitemap, and `noindex`) and has its own look: a red vending machine (`src/app/vennding/vennding.module.css`).
+A daily word puzzle. It isn't a sports game, so like Tilemart it's unlisted (not in the nav or sitemap, and `noindex`) and has its own look: flat blue with a pink and a yellow circle (`src/app/vennding/vennding.module.css`).
 
 - **The puzzle:** two overlapping circles, each hiding a category, and seven words. Every word goes in the left circle, the right circle or the overlap. The circles are unlabeled, so either way round is right.
-- **Checking:** five checks ("coins"). Each says how many words are in the right place, not which. The optional hint says how many words go in the overlap and in each circle (never which circle is which), and the share text says it was used.
+- **Checking:** as many as you like. Each says how many words are in the right place, not which. After the first, **Show answer** gives up. The optional hint says how many words go in the overlap and in each circle (never which circle is which), and the share text says it was used.
 - **After:** the names of the two circles. If you solved it, you get to guess them first.
-- **Share text:** `Vennding Machine #1 · Dec 27, 2026`, then one row of 🟠/⚪ per guess.
+- **Share text:** `Vennding Machine #1 · Dec 27, 2026`, `Solved in 3 checks`, then one row of 🟠/⚪ per check (left out after more than 6).
 - **Puzzles:** written by hand in `src/lib/vennding-puzzles.ts` (server-only, so upcoming days don't ship to the browser). `DAILY` runs one a day from Dec 27, 2026, changing at midnight Eastern, and **starts over when it runs out**, so add new ones at the end. `WARM_UPS` are always playable and aren't saved.
 - **No database.** Today's progress is saved in `localStorage` (`vennding:v1:<date>`).
 - **Code:** `src/lib/vennding.ts` (grading, share text), `src/lib/vennding-puzzles.ts`, `src/components/VenndingGame.tsx`, `src/app/vennding/`.
