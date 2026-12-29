@@ -106,6 +106,17 @@ A daily word game, parked here while it's playtested. It isn't a sports game, so
 - **Word lists:** `public/tilemart/common.txt` (SCOWL sizes 10–35) and `words.txt` (sizes 40–60, also accepted), from [SCOWL](http://wordlist.aspell.net/) via the `wordlist-english` npm package. Rebuild with `scripts/build_tilemart_words.mjs`; SCOWL's copyright notice ships beside them.
 - **Code:** `src/lib/tilemart.ts` (belt, scoring, best play, share text), `src/components/TilemartGame.tsx`, `src/app/tilemart/`.
 
+## Vennding Machine (`/vennding`, playtest)
+A daily word puzzle. It isn't a sports game, so like Tilemart it's unlisted (not in the nav or sitemap, and `noindex`) and has its own look: flat blue with a pink and a yellow circle (`src/app/vennding/vennding.module.css`).
+
+- **The puzzle:** two overlapping circles, each hiding a category, and seven words. Every word goes in the left circle, the right circle or the overlap. The circles are unlabeled, so either way round is right.
+- **Checking:** as many as you like. Each says how many words are in the right place, not which. After the first, **Show answer** gives up. The optional hint says how many words go in the overlap and in each circle (never which circle is which), and the share text says it was used.
+- **After:** the names of the two circles. If you solved it, you get to guess them first.
+- **Share text:** `Vennding Machine #1 · Dec 27, 2026`, `Solved in 3 checks`, then one row of 🟠/⚪ per check (left out after more than 6).
+- **Puzzles:** written by hand in `src/lib/vennding-puzzles.ts` (server-only, so upcoming days don't ship to the browser). `DAILY` runs one a day from Dec 27, 2026, changing at midnight Eastern, and **starts over when it runs out**, so add new ones at the end. `WARM_UPS` are always playable and aren't saved.
+- **No database.** Today's progress is saved in `localStorage` (`vennding:v1:<date>`).
+- **Code:** `src/lib/vennding.ts` (grading, share text), `src/lib/vennding-puzzles.ts`, `src/components/VenndingGame.tsx`, `src/app/vennding/`.
+
 ## Double Play (`/double`, playtest)
 A two-player game for friends. Each inning you both name an MLB player at the same time, and the goal is to name the same player in as few innings as you can, without talking it over. It's unlisted while it's playtested (not in the nav, home page or sitemap, and `noindex`). Baseball only.
 
